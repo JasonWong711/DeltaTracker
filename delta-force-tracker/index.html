@@ -1,0 +1,3062 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DELTA FORCE | 物价情报站</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+/* ========== CSS Variables ========== */
+:root {
+  --bg-deepest: #0F0F14;
+  --bg-card: #1A1A24;
+  --bg-hover: #252532;
+  --bg-elevated: #2D2D3A;
+  --accent: #7C5CFC;
+  --accent-light: #9B6FFF;
+  --accent-gradient: linear-gradient(135deg, #7C5CFC, #9B6FFF);
+  --accent-dim: rgba(124, 92, 252, 0.15);
+  --accent-glow: rgba(124, 92, 252, 0.3);
+  --success: #00D4AA;
+  --success-dim: rgba(0, 212, 170, 0.15);
+  --danger: #FF5252;
+  --danger-dim: rgba(255, 82, 82, 0.15);
+  --warning: #F5A623;
+  --warning-dim: rgba(245, 166, 35, 0.15);
+  --info: #3B82F6;
+  --info-dim: rgba(59, 130, 246, 0.15);
+  --text-primary: #FFFFFF;
+  --text-secondary: #A0A0B8;
+  --text-tertiary: #6B6B80;
+  --text-disabled: #4A4A5A;
+  --border: #2A2A3A;
+  --border-hover: #3A3A50;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+  --shadow-glow: 0 0 20px rgba(124, 92, 252, 0.15);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+/* ========== Global Reset ========== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg-deepest);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+/* Background grid texture */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-deepest); }
+::-webkit-scrollbar-thumb { background: var(--bg-hover); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+/* ========== Utility Classes ========== */
+.container { max-width: 1400px; margin: 0 auto; padding: 24px; position: relative; z-index: 1; }
+.font-orbitron { font-family: 'Orbitron', monospace; }
+
+/* ========== Animations ========== */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes shimmer {
+  0% { left: -100%; }
+  100% { left: 200%; }
+}
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 8px rgba(124,92,252,0.2); }
+  50% { box-shadow: 0 0 24px rgba(124,92,252,0.5); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes skeleton {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(30px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(100px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes priceBounce {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* Skeleton loading */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-hover) 50%, var(--bg-elevated) 75%);
+  background-size: 200% 100%;
+  animation: skeleton 1.5s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+
+/* ========== Card ========== */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              border-color 0.3s ease;
+}
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
+  border-color: var(--accent);
+}
+
+/* ========== Buttons ========== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 20px; border-radius: var(--radius-sm); border: none;
+  cursor: pointer; font-size: 14px; font-weight: 500;
+  font-family: 'Inter', sans-serif;
+  transition: all 0.2s ease;
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary {
+  background: var(--accent-gradient);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-primary:hover { filter: brightness(1.15); }
+.btn-secondary {
+  background: transparent;
+  color: var(--accent-light);
+  border: 1px solid var(--accent);
+}
+.btn-secondary:hover { background: var(--accent-dim); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { filter: brightness(1.15); }
+.btn-sm { padding: 4px 12px; font-size: 12px; border-radius: var(--radius-sm); }
+
+/* ========== Text Colors ========== */
+.text-up { color: var(--success); }
+.text-down { color: var(--danger); }
+.text-muted { color: var(--text-tertiary); }
+.text-center { text-align: center; }
+.text-accent { color: var(--accent-light); }
+
+/* ========== Navigation Bar ========== */
+.header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: 64px;
+  background: rgba(15, 15, 20, 0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.header-inner {
+  max-width: 1400px; margin: 0 auto; height: 100%;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+}
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; user-select: none;
+}
+.logo-icon {
+  font-size: 24px; color: var(--accent-light);
+  font-family: 'Orbitron', monospace; font-weight: 900;
+  text-shadow: 0 0 12px rgba(124,92,252,0.4);
+}
+.logo-text {
+  font-family: 'Orbitron', monospace;
+  font-size: 16px; font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 2px;
+}
+.logo-sub {
+  font-size: 12px; color: var(--text-tertiary);
+  margin-left: 8px; padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+.nav { display: flex; gap: 4px; }
+.nav-item {
+  padding: 8px 18px; border-radius: var(--radius-sm); cursor: pointer;
+  color: var(--text-secondary); font-size: 14px; font-weight: 500;
+  transition: all 0.2s; border: none; background: none;
+  font-family: 'Inter', sans-serif;
+  position: relative;
+}
+.nav-item:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+.nav-item.active {
+  color: var(--accent-light);
+}
+.nav-item.active::after {
+  content: '';
+  position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%);
+  width: 24px; height: 2px;
+  background: var(--accent-gradient);
+  border-radius: 1px;
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+/* Search Bar */
+.search-box {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 6px 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 280px;
+}
+.search-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.search-box .search-icon { color: var(--text-tertiary); font-size: 14px; }
+.search-box input {
+  background: none; border: none; color: var(--text-primary); outline: none;
+  font-size: 13px; width: 100%; font-family: 'Inter', sans-serif;
+}
+.search-box input::placeholder { color: var(--text-disabled); }
+
+/* User Area */
+.user-area { display: flex; align-items: center; gap: 8px; position: relative; }
+.user-btn {
+  padding: 6px 14px; border-radius: var(--radius-sm); cursor: pointer;
+  font-size: 13px; transition: all 0.2s; border: none;
+  font-family: 'Inter', sans-serif;
+}
+.login-btn { background: var(--accent-gradient); color: #fff; font-weight: 600; }
+.login-btn:hover { filter: brightness(1.15); }
+.register-btn { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+.register-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+.user-dropdown {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 6px 0; min-width: 160px;
+  backdrop-filter: blur(20px); display: none; z-index: 200;
+  box-shadow: var(--shadow-lg);
+}
+.user-dropdown.show { display: block; }
+.dropdown-item {
+  padding: 10px 16px; cursor: pointer; font-size: 13px; color: var(--text-secondary);
+  transition: all 0.15s; display: flex; align-items: center; gap: 8px;
+}
+.dropdown-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.dropdown-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* ========== Page Content ========== */
+main { padding-top: 88px; }
+.page { display: none; animation: fadeInUp 0.4s ease; }
+.page.active { display: block; }
+
+/* ========== Hero Section ========== */
+.home-hero {
+  position: relative;
+  padding: 48px 40px 40px;
+  margin-bottom: 28px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: linear-gradient(135deg, #0F0F14, #1A1035, #0F0F14);
+  border: 1px solid var(--border);
+}
+/* Hero grid texture */
+.home-hero::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background-image:
+    linear-gradient(rgba(124,92,252,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124,92,252,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+/* Hero radial purple glow */
+.home-hero::after {
+  content: '';
+  position: absolute; top: -50%; right: -20%;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(124,92,252,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.home-hero-content { position: relative; z-index: 1; }
+.home-hero h1 {
+  font-family: 'Orbitron', monospace;
+  font-size: 36px; font-weight: 800;
+  background: linear-gradient(135deg, #FFFFFF, #9B6FFF, #7C5CFC);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+}
+.home-hero p {
+  font-size: 16px; color: var(--text-secondary);
+  margin-bottom: 16px; max-width: 500px;
+}
+.home-hero .data-source {
+  font-size: 12px; color: var(--text-tertiary);
+  margin-top: 16px;
+}
+.home-hero .exchange-rate {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 8px;
+  padding: 4px 14px;
+  background: var(--accent-dim);
+  border: 1px solid rgba(124,92,252,0.2);
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--accent-light);
+  font-family: 'Orbitron', monospace;
+}
+/* Floating stat cards */
+.home-hero-stats {
+  position: absolute; top: 32px; right: 32px;
+  display: flex; flex-direction: column; gap: 12px; z-index: 2;
+}
+.hero-stat-card {
+  background: rgba(26, 26, 36, 0.9);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 14px 20px;
+  min-width: 180px;
+  backdrop-filter: blur(10px);
+  animation: float 4s ease-in-out infinite;
+}
+.hero-stat-card:nth-child(2) { animation-delay: 0.5s; }
+.hero-stat-card:nth-child(3) { animation-delay: 1s; }
+.hero-stat-value {
+  font-family: 'Orbitron', monospace;
+  font-size: 22px; font-weight: 700; color: var(--accent-light);
+}
+.hero-stat-label { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+
+/* Stats Grid */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card { text-align: center; }
+.stat-value {
+  font-family: 'Orbitron', monospace;
+  font-size: 28px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px;
+}
+.stat-label { font-size: 13px; color: var(--text-tertiary); }
+
+/* Chart Card */
+.chart-card { margin-bottom: 28px; }
+.chart-title {
+  font-size: 16px; font-weight: 600; margin-bottom: 16px; color: var(--text-primary);
+  display: flex; align-items: center; gap: 8px;
+}
+.chart-title::before {
+  content: '';
+  width: 3px; height: 16px;
+  background: var(--accent-gradient);
+  border-radius: 2px;
+}
+#homeTrendChart { width: 100%; height: 350px; }
+
+/* Hot Items */
+.hot-section { margin-bottom: 28px; }
+.hot-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.hot-item {
+  position: relative; text-align: center; padding: 20px 12px; cursor: pointer;
+}
+.hot-rank {
+  position: absolute; top: -6px; left: -6px;
+  width: 22px; height: 22px; border-radius: 50%;
+  font-size: 11px; font-weight: 700; font-family: 'Orbitron', monospace;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+}
+.hot-rank.r1 { background: linear-gradient(135deg, #FFD700, #FF8C00); }
+.hot-rank.r2 { background: linear-gradient(135deg, #C0C0C0, #A0A0A0); }
+.hot-rank.r3 { background: linear-gradient(135deg, #CD7F32, #A0622E); }
+.hot-rank:not(.r1):not(.r2):not(.r3) { background: var(--bg-hover); color: var(--text-secondary); }
+.hot-icon { font-size: 28px; margin-bottom: 8px; }
+.hot-name {
+  font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hot-price {
+  font-family: 'Orbitron', monospace;
+  font-size: 15px; font-weight: 600; color: var(--text-primary);
+}
+.hot-change { font-size: 12px; margin-top: 2px; font-weight: 500; }
+
+/* Quick Cards */
+.quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.quick-card {
+  display: flex; align-items: center; gap: 20px; cursor: pointer; padding: 28px;
+  border: 1px solid var(--border);
+  position: relative; overflow: hidden;
+}
+.quick-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; width: 3px; height: 100%;
+  background: var(--accent-gradient);
+  opacity: 0; transition: opacity 0.3s;
+}
+.quick-card:hover::before { opacity: 1; }
+.quick-icon { font-size: 36px; }
+.quick-info h3 { font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+.quick-info p { font-size: 13px; color: var(--text-tertiary); }
+
+/* ========== Filter Bar ========== */
+.filter-bar {
+  display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;
+}
+.filter-bar select, .filter-bar input {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 8px 14px; border-radius: var(--radius-sm); font-size: 13px;
+  outline: none; font-family: 'Inter', sans-serif;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.filter-bar select:focus, .filter-bar input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.filter-bar select option { background: var(--bg-elevated); }
+
+/* ========== Summary Row ========== */
+.summary-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  margin-bottom: 20px;
+}
+.summary-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 14px 16px;
+  text-align: center;
+}
+.summary-card-label { font-size: 12px; color: var(--text-tertiary); margin-bottom: 4px; }
+.summary-card-value {
+  font-family: 'Orbitron', monospace;
+  font-size: 16px; font-weight: 600; color: var(--text-primary);
+}
+
+/* ========== Table ========== */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 600;
+  color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+  position: sticky; top: 0; z-index: 1;
+}
+td {
+  padding: 14px 16px; font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+  font-variant-numeric: tabular-nums;
+}
+tbody tr {
+  position: relative;
+  transition: background 0.15s;
+}
+tbody tr::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: var(--accent-gradient);
+  transform: scaleY(0);
+  transition: transform 0.2s ease;
+}
+tbody tr:hover { background: var(--bg-hover); }
+tbody tr:hover::before { transform: scaleY(1); }
+.item-name-link {
+  color: var(--text-primary); cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  transition: color 0.15s;
+}
+.item-name-link:hover { color: var(--accent-light); }
+.item-icon { display: flex; align-items: center; }
+
+/* ========== Rarity Tags ========== */
+.tag {
+  display: inline-block; padding: 2px 10px; border-radius: 4px;
+  font-size: 12px; font-weight: 600;
+  position: relative; overflow: hidden;
+}
+.rarity-legendary {
+  background: linear-gradient(135deg, #FFD700, #FF8C00);
+  color: #1A1A2E;
+}
+.rarity-legendary::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%; width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  animation: shimmer 2.5s ease-in-out infinite;
+}
+.rarity-epic {
+  background: linear-gradient(135deg, #A855F7, #7C3AED);
+  color: #fff;
+}
+.rarity-rare {
+  background: linear-gradient(135deg, #3B82F6, #2563EB);
+  color: #fff;
+}
+.rarity-common {
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.6);
+}
+.tag-buy { background: var(--success-dim); color: var(--success); }
+.tag-sell { background: var(--danger-dim); color: var(--danger); }
+.tag-active { background: var(--success-dim); color: var(--success); }
+.tag-closed { background: rgba(255,255,255,0.06); color: var(--text-tertiary); }
+
+/* ========== Price Display ========== */
+.price-haf {
+  font-family: 'Orbitron', monospace;
+  color: var(--text-primary);
+}
+.price-rmb {
+  font-family: 'Orbitron', monospace;
+  color: var(--text-primary);
+}
+.price-unit {
+  font-size: 11px; color: var(--text-tertiary);
+  margin-left: 4px; font-family: 'Inter', sans-serif;
+}
+.price-change-up { color: var(--success); font-size: 12px; font-weight: 500; }
+.price-change-down { color: var(--danger); font-size: 12px; font-weight: 500; }
+
+/* ========== Item Image Container ========== */
+.item-img-container {
+  border-radius: var(--radius-sm);
+  background: radial-gradient(circle at center, var(--bg-elevated) 0%, var(--bg-card) 100%);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.item-img-container img {
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+.item-img-container:hover img { transform: scale(1.05); }
+.item-img-placeholder {
+  color: var(--text-tertiary);
+  font-size: 20px;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%;
+}
+
+/* ========== Modal ========== */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  z-index: 500;
+  display: none; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl); padding: 32px; width: 420px; max-width: 90vw;
+  animation: modalIn 0.3s ease;
+  box-shadow: var(--shadow-lg);
+}
+.modal h2 { font-size: 20px; font-weight: 600; color: var(--text-primary); margin-bottom: 20px; text-align: center; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary); font-size: 14px; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  font-family: 'Inter', sans-serif;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.form-group textarea { resize: vertical; min-height: 60px; }
+.form-group select option { background: var(--bg-elevated); }
+.form-error { color: var(--danger); font-size: 12px; margin-top: 4px; display: none; }
+.form-error.show { display: block; }
+.form-link { text-align: center; margin-top: 16px; font-size: 13px; color: var(--text-tertiary); }
+.form-link a { color: var(--accent-light); cursor: pointer; }
+.form-link a:hover { text-decoration: underline; }
+.modal-close {
+  position: absolute; top: 12px; right: 16px;
+  background: none; border: none;
+  color: var(--text-tertiary); font-size: 20px; cursor: pointer;
+  transition: color 0.15s;
+}
+.modal-close:hover { color: var(--text-primary); }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+.modal-actions .btn { flex: 1; padding: 10px; }
+
+/* ========== Item Detail Page ========== */
+.detail-back { margin-bottom: 20px; }
+.detail-back button {
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-secondary); padding: 8px 16px; border-radius: var(--radius-sm);
+  cursor: pointer; font-size: 13px; font-family: 'Inter', sans-serif;
+  transition: all 0.15s;
+}
+.detail-back button:hover { border-color: var(--border-hover); color: var(--text-primary); }
+.detail-header { display: flex; gap: 24px; margin-bottom: 28px; align-items: flex-start; }
+.detail-icon {
+  width: 200px; height: 200px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-lg); flex-shrink: 0;
+  overflow: hidden;
+}
+.detail-icon.legend-bg {
+  background: radial-gradient(circle at center, rgba(255,215,0,0.1) 0%, var(--bg-card) 100%);
+  border: 1px solid rgba(255,215,0,0.2);
+}
+.detail-icon.epic-bg {
+  background: radial-gradient(circle at center, rgba(168,85,247,0.1) 0%, var(--bg-card) 100%);
+  border: 1px solid rgba(168,85,247,0.2);
+}
+.detail-icon.rare-bg {
+  background: radial-gradient(circle at center, rgba(59,130,246,0.1) 0%, var(--bg-card) 100%);
+  border: 1px solid rgba(59,130,246,0.2);
+}
+.detail-icon.common-bg {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+.detail-info h1 { font-size: 24px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+.detail-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.6; }
+.detail-tags { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.detail-actions { display: flex; gap: 8px; margin-top: 14px; }
+.price-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.price-stat { text-align: center; }
+.price-stat-value {
+  font-family: 'Orbitron', monospace;
+  font-size: 22px; font-weight: 700; margin-bottom: 4px;
+}
+.price-stat-value.current { color: var(--accent-light); }
+.price-stat-label { font-size: 12px; color: var(--text-tertiary); }
+#detailChart { width: 100%; height: 400px; margin-bottom: 28px; }
+.tip-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 28px; }
+.tip-card {
+  padding: 18px 20px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+.tip-buy { border-left: 3px solid var(--success); }
+.tip-sell { border-left: 3px solid var(--danger); }
+.tip-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.tip-card p { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+
+/* ========== Profile Page ========== */
+.profile-header { display: flex; gap: 20px; align-items: center; margin-bottom: 28px; }
+.profile-avatar {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: var(--accent-gradient);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; color: #fff; font-weight: 700;
+  font-family: 'Orbitron', monospace;
+}
+.profile-info h2 { font-size: 20px; color: var(--text-primary); }
+.profile-info p { font-size: 13px; color: var(--text-tertiary); }
+.section-title {
+  font-size: 16px; font-weight: 600; color: var(--text-primary);
+  margin: 28px 0 14px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title::before {
+  content: '';
+  width: 3px; height: 14px;
+  background: var(--accent-gradient);
+  border-radius: 2px;
+}
+.empty-state {
+  text-align: center; padding: 48px 20px;
+  color: var(--text-tertiary); font-size: 14px;
+  background: var(--bg-card);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* ========== Toast Notifications ========== */
+.toast-container {
+  position: fixed; top: 80px; right: 24px; z-index: 1000;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  padding: 12px 20px; border-radius: var(--radius-sm); font-size: 13px;
+  animation: toastIn 0.3s ease; min-width: 260px;
+  backdrop-filter: blur(10px);
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: var(--shadow-md);
+}
+.toast-success { background: rgba(0,212,170,0.9); color: #fff; }
+.toast-error { background: rgba(255,82,82,0.9); color: #fff; }
+.toast-info { background: rgba(59,130,246,0.9); color: #fff; }
+.toast-warning { background: rgba(245,166,35,0.9); color: #fff; }
+
+/* ========== Settings Page ========== */
+.settings-section { margin-bottom: 28px; }
+.settings-section h3 {
+  font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.settings-section h3::before {
+  content: '';
+  width: 3px; height: 14px;
+  background: var(--accent-gradient);
+  border-radius: 2px;
+}
+.settings-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.8; }
+.credential-status { font-size: 13px; margin-top: 8px; }
+.credential-status.connected { color: var(--success); }
+.credential-status.disconnected { color: var(--danger); }
+
+/* Login Prompt */
+.login-prompt {
+  text-align: center; padding: 60px 20px;
+  background: var(--bg-card); border-radius: var(--radius-lg);
+  border: 1px dashed var(--border);
+}
+.login-prompt p { font-size: 16px; color: var(--text-secondary); margin-bottom: 16px; }
+
+/* ========== Footer ========== */
+.footer {
+  text-align: center; padding: 24px; margin-top: 48px;
+  border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--text-disabled);
+  position: relative; z-index: 1;
+}
+
+/* ========== List Items (Favorites/Alerts) ========== */
+.list-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.list-item:last-child { border-bottom: none; }
+.list-item:hover { background: var(--bg-hover); }
+.list-item-info { display: flex; flex-direction: column; gap: 4px; }
+.list-item-name {
+  font-size: 14px; color: var(--text-primary); cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+}
+.list-item-name:hover { color: var(--accent-light); }
+.list-item-meta { font-size: 12px; color: var(--text-tertiary); display: flex; align-items: center; gap: 6px; }
+
+/* Action Buttons */
+.action-btn {
+  padding: 4px 10px; border-radius: var(--radius-sm); border: none; cursor: pointer;
+  font-size: 12px; transition: all 0.15s;
+  font-family: 'Inter', sans-serif;
+}
+
+/* Spinner */
+.spinner {
+  display: inline-block; width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* Page Title */
+.page-title {
+  font-size: 24px; font-weight: 700; color: var(--text-primary);
+  margin-bottom: 8px;
+  display: flex; align-items: center; gap: 10px;
+}
+.page-title::before {
+  content: '';
+  width: 4px; height: 24px;
+  background: var(--accent-gradient);
+  border-radius: 2px;
+}
+.page-desc { font-size: 14px; color: var(--text-tertiary); margin-bottom: 24px; }
+
+/* ========== Market Card Grid ========== */
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.market-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.4,0,0.2,1),
+              box-shadow 0.3s cubic-bezier(0.4,0,0.2,1),
+              border-color 0.3s ease;
+}
+.market-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
+  border-color: var(--accent);
+}
+.market-card-img {
+  width: 100%; height: 120px;
+  border-radius: var(--radius-sm);
+  background: radial-gradient(circle at center, var(--bg-elevated) 0%, var(--bg-card) 100%);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 12px;
+  font-size: 40px;
+  overflow: hidden;
+}
+.market-card-img img {
+  width: 100%; height: 100%;
+  object-fit: contain;
+}
+.market-card-name {
+  font-size: 14px; font-weight: 500; color: var(--text-primary);
+  margin-bottom: 8px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.market-card-price {
+  font-family: 'Orbitron', monospace;
+  font-size: 16px; font-weight: 600; color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.market-card-change { font-size: 12px; font-weight: 500; }
+
+/* ========== Responsive Design ========== */
+@media (max-width: 768px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .quick-grid { grid-template-columns: 1fr; }
+  .hot-grid { grid-template-columns: repeat(2, 1fr); }
+  .market-grid { grid-template-columns: repeat(2, 1fr); }
+  .nav { display: none; }
+  .search-box { display: none; }
+  .price-stats { grid-template-columns: repeat(2, 1fr); }
+  .tip-cards { grid-template-columns: 1fr; }
+  .summary-row { grid-template-columns: repeat(2, 1fr); }
+  .detail-header { flex-direction: column; align-items: center; text-align: center; }
+  .detail-tags { justify-content: center; }
+  .detail-actions { justify-content: center; }
+  .filter-bar { flex-direction: column; }
+  .filter-bar select, .filter-bar input { width: 100%; }
+  .home-hero { padding: 32px 20px; }
+  .home-hero h1 { font-size: 24px; }
+  .home-hero-stats { position: static; flex-direction: row; flex-wrap: wrap; margin-top: 20px; }
+  .hero-stat-card { min-width: 140px; }
+  .mouse-glow { display: none; }
+}
+
+/* ========== Advanced Effects ========== */
+
+/* Mouse follow glow */
+.mouse-glow {
+  position: fixed;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(124,92,252,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  transform: translate(-50%, -50%);
+  transition: left 0.3s ease-out, top 0.3s ease-out;
+}
+
+/* Scroll reveal animation */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+.reveal-delay-4 { transition-delay: 0.4s; }
+
+/* Particle canvas */
+#particleCanvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+/* Gradient border effect for featured cards */
+.gradient-border {
+  position: relative;
+}
+.gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--accent), transparent 40%, transparent 60%, var(--accent-light));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.gradient-border:hover::before {
+  opacity: 1;
+}
+
+/* Price ticker animation */
+@keyframes tickerSlide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.ticker-wrap {
+  overflow: hidden;
+  margin-bottom: 28px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+.ticker-track {
+  display: flex;
+  gap: 0;
+  animation: tickerSlide 30s linear infinite;
+  width: max-content;
+}
+.ticker-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  white-space: nowrap;
+  border-right: 1px solid var(--border);
+  font-size: 13px;
+  transition: background 0.15s;
+}
+.ticker-item:hover {
+  background: var(--bg-hover);
+}
+.ticker-item .ticker-name {
+  color: var(--text-secondary);
+}
+.ticker-item .ticker-price {
+  font-family: 'Orbitron', monospace;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+/* Glowing dot for live indicator */
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.5); }
+}
+.live-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  display: inline-block;
+  margin-right: 6px;
+  animation: livePulse 2s ease-in-out infinite;
+}
+
+/* Counter animation helper */
+.counter-animate {
+  display: inline-block;
+  transition: transform 0.3s ease;
+}
+
+/* Tab indicator animation */
+.tab-indicator {
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent-gradient);
+  border-radius: 1px;
+  box-shadow: 0 0 8px var(--accent-glow);
+  transition: left 0.3s ease, width 0.3s ease;
+}
+
+/* Ripple effect for buttons */
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.3);
+  transform: scale(0);
+  animation: rippleAnim 0.6s ease-out;
+  pointer-events: none;
+}
+@keyframes rippleAnim {
+  to { transform: scale(4); opacity: 0; }
+}
+
+/* Tooltip */
+.custom-tooltip {
+  position: relative;
+}
+.custom-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  border: 1px solid var(--border);
+  z-index: 500;
+}
+.custom-tooltip:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Progress bar for loading */
+@keyframes progressSlide {
+  0% { width: 0; }
+  50% { width: 70%; }
+  100% { width: 100%; }
+}
+.loading-bar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 2px;
+  background: var(--accent-gradient);
+  z-index: 9999;
+  animation: progressSlide 1s ease-out forwards;
+}
+
+/* Staggered card entrance */
+.stagger-in > * {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeInUp 0.4s ease-out forwards;
+}
+.stagger-in > *:nth-child(1) { animation-delay: 0.05s; }
+.stagger-in > *:nth-child(2) { animation-delay: 0.1s; }
+.stagger-in > *:nth-child(3) { animation-delay: 0.15s; }
+.stagger-in > *:nth-child(4) { animation-delay: 0.2s; }
+.stagger-in > *:nth-child(5) { animation-delay: 0.25s; }
+.stagger-in > *:nth-child(6) { animation-delay: 0.3s; }
+.stagger-in > *:nth-child(7) { animation-delay: 0.35s; }
+.stagger-in > *:nth-child(8) { animation-delay: 0.4s; }
+.stagger-in > *:nth-child(9) { animation-delay: 0.45s; }
+.stagger-in > *:nth-child(10) { animation-delay: 0.5s; }
+
+/* Neon text effect for special elements */
+.neon-text {
+  text-shadow: 0 0 7px var(--accent-glow), 0 0 10px var(--accent-glow), 0 0 21px var(--accent-glow);
+}
+
+/* Price flash animations */
+@keyframes priceFlashUp {
+  0% { background: transparent; }
+  30% { background: rgba(0, 212, 170, 0.15); }
+  100% { background: transparent; }
+}
+@keyframes priceFlashDown {
+  0% { background: transparent; }
+  30% { background: rgba(255, 82, 82, 0.15); }
+  100% { background: transparent; }
+}
+
+/* Sparkline mini chart */
+.sparkline-container {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 8px;
+}
+.sparkline-canvas {
+  display: block;
+}
+
+/* Live update indicator in header */
+.live-update-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: var(--accent-dim);
+  border: 1px solid rgba(124,92,252,0.2);
+  border-radius: 20px;
+  font-size: 11px;
+  color: var(--accent-light);
+  font-family: 'Inter', sans-serif;
+}
+.live-update-badge .update-time {
+  color: var(--text-tertiary);
+  font-size: 10px;
+}
+
+/* Real-time price detail section */
+.realtime-section {
+  margin-bottom: 28px;
+}
+.realtime-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.realtime-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  text-align: center;
+}
+.realtime-card-label {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-bottom: 6px;
+}
+.realtime-card-value {
+  font-family: 'Orbitron', monospace;
+  font-size: 18px;
+  font-weight: 700;
+}
+.realtime-card-sub {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 4px;
+}
+#intradayChart {
+  width: 100%;
+  height: 200px;
+}
+
+@media (max-width: 768px) {
+  .realtime-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- Loading bar -->
+<div class="loading-bar" id="loadingBar"></div>
+
+<!-- Mouse follow glow -->
+<div class="mouse-glow" id="mouseGlow"></div>
+
+<!-- Particle background -->
+<canvas id="particleCanvas"></canvas>
+
+<!-- ==================== Header ==================== -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo" onclick="navigate('home')">
+      <span class="logo-icon">&#11041;</span>
+      <span class="logo-text">DELTA FORCE</span>
+      <span class="logo-sub">物价情报站</span>
+    </div>
+    <nav class="nav" id="mainNav">
+      <button class="nav-item active" data-page="home" onclick="navigate('home')">首页</button>
+      <button class="nav-item" data-page="trading" onclick="navigate('trading')">交易行</button>
+      <button class="nav-item" data-page="market" onclick="navigate('market')">市场</button>
+      <button class="nav-item" data-page="trade-info" onclick="navigate('trade-info')">交易信息</button>
+    </nav>
+    <div class="search-box">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" id="globalSearch" placeholder="搜索物品..." onkeyup="handleGlobalSearch(event)">
+    </div>
+    <div class="user-area" id="userArea"></div>
+  </div>
+</header>
+
+<!-- ==================== Toast Container ==================== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ==================== Page Content ==================== -->
+<main class="container">
+
+  <!-- ===== 首页 ===== -->
+  <div class="page active" id="page-home">
+    <!-- Price Ticker -->
+    <div class="ticker-wrap" id="priceTicker"></div>
+    <div class="home-hero">
+      <div class="home-hero-content">
+        <h1>实时物价情报</h1>
+        <p>掌握每一笔交易的时机，实时跟踪烽火地带交易行物价变化</p>
+        <div class="data-source">数据来源：游戏内交易行实时数据（模拟）</div>
+        <div class="exchange-rate">&#8383; 参考汇率：1元 ≈ 10万哈夫币</div>
+      </div>
+      <div class="home-hero-stats" id="heroStats"></div>
+    </div>
+    <div class="stats-grid reveal" id="homeStats"></div>
+    <div class="card chart-card reveal reveal-delay-1">
+      <div class="chart-title"><span class="live-dot"></span>大红物品价格趋势（近30天）</div>
+      <div id="homeTrendChart"></div>
+    </div>
+    <div class="hot-section reveal reveal-delay-2">
+      <div class="chart-title">热门大红物品 TOP5</div>
+      <div class="hot-grid stagger-in" id="hotItems"></div>
+    </div>
+    <div class="quick-grid reveal reveal-delay-3">
+      <div class="card quick-card" onclick="navigate('trading')">
+        <div class="quick-icon">&#128230;</div>
+        <div class="quick-info">
+          <h3>交易行</h3>
+          <p>查看烽火地带交易行物品价格走势</p>
+        </div>
+      </div>
+      <div class="card quick-card" onclick="navigate('market')">
+        <div class="quick-icon">&#127912;</div>
+        <div class="quick-info">
+          <h3>市场</h3>
+          <p>浏览角色皮肤、武器皮肤等外观物品</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Trading Page ===== -->
+  <div class="page" id="page-trading">
+    <div class="page-title">交易行</div>
+    <div class="page-desc">烽火地带交易行物品价格实时跟踪（单位：哈夫币）</div>
+    <div class="filter-bar">
+      <select id="tradingCategory" onchange="renderTradingPage()">
+        <option value="">全部分类</option>
+      </select>
+      <select id="tradingRarity" onchange="renderTradingPage()">
+        <option value="">全部稀有度</option>
+        <option value="传说">传说</option>
+        <option value="史诗">史诗</option>
+        <option value="稀有">稀有</option>
+        <option value="普通">普通</option>
+      </select>
+      <select id="tradingSort" onchange="renderTradingPage()">
+        <option value="default">默认排序</option>
+        <option value="price-asc">价格从低到高</option>
+        <option value="price-desc">价格从高到低</option>
+        <option value="name">名称排序</option>
+      </select>
+    </div>
+    <div class="summary-row" id="tradingSummary"></div>
+    <div class="card gradient-border" style="padding:0; overflow:hidden;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>名称</th><th>分类</th><th>稀有度</th><th>当前价格</th><th>交易量</th><th>更新时间</th></tr>
+          </thead>
+          <tbody id="tradingTable" class="stagger-in"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Market Page ===== -->
+  <div class="page" id="page-market">
+    <div class="page-title">市场</div>
+    <div class="page-desc">角色皮肤、武器皮肤、配饰等外观物品（单位：人民币）</div>
+    <div class="hot-section">
+      <div class="chart-title">热门物品 TOP5</div>
+      <div class="hot-grid" id="marketHotItems"></div>
+    </div>
+    <div class="filter-bar">
+      <select id="marketCategory" onchange="renderMarketPage()">
+        <option value="">全部分类</option>
+      </select>
+      <select id="marketRarity" onchange="renderMarketPage()">
+        <option value="">全部稀有度</option>
+        <option value="传说">传说</option>
+        <option value="史诗">史诗</option>
+        <option value="稀有">稀有</option>
+        <option value="普通">普通</option>
+      </select>
+      <select id="marketSort" onchange="renderMarketPage()">
+        <option value="default">默认排序</option>
+        <option value="price-asc">价格从低到高</option>
+        <option value="price-desc">价格从高到低</option>
+        <option value="name">名称排序</option>
+      </select>
+    </div>
+    <div class="summary-row" id="marketSummary"></div>
+    <div class="market-grid stagger-in" id="marketGrid"></div>
+    <div class="card gradient-border" style="padding:0; overflow:hidden;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>名称</th><th>分类</th><th>稀有度</th><th>当前价格</th><th>交易量</th><th>更新时间</th></tr>
+          </thead>
+          <tbody id="marketTable" class="stagger-in"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Trade Info Page ===== -->
+  <div class="page" id="page-trade-info">
+    <div class="page-title">交易信息</div>
+    <div class="page-desc">玩家发布的买入/卖出交易信息</div>
+    <div id="tradeInfoContent"></div>
+  </div>
+
+  <!-- ===== Item Detail Page ===== -->
+  <div class="page" id="page-detail">
+    <div id="detailContent"></div>
+  </div>
+
+  <!-- ===== Settings Page ===== -->
+  <div class="page" id="page-settings">
+    <div class="page-title">系统设置</div>
+    <div class="page-desc">配置与数据管理</div>
+    <div class="settings-section">
+      <h3>游戏API凭证</h3>
+      <div class="settings-desc">
+        配置游戏API凭证用于获取实时数据。此为单机版演示，数据存储在浏览器 localStorage 中，所有功能均在本地运行。<br>
+        图片需要配置游戏API凭证后从官方CDN获取，当前使用emoji图标替代。
+      </div>
+      <div class="card">
+        <div class="form-group">
+          <label>OpenID</label>
+          <input type="text" id="credOpenid" placeholder="请输入OpenID">
+        </div>
+        <div class="form-group">
+          <label>Access Token</label>
+          <input type="text" id="credToken" placeholder="请输入Access Token">
+        </div>
+        <div class="form-group">
+          <label>Account Type</label>
+          <input type="text" id="credAcctype" placeholder="请输入Account Type">
+        </div>
+        <div class="credential-status" id="credStatus"></div>
+        <div class="modal-actions" style="margin-top:16px;">
+          <button class="btn btn-primary" onclick="saveCredentials()">保存凭证</button>
+          <button class="btn btn-danger" onclick="deleteCredentials()">删除凭证</button>
+        </div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>数据管理</h3>
+      <div class="settings-desc">
+        所有数据均保存在浏览器的 localStorage 中。清除数据将删除所有用户账号、交易信息、收藏和价格提醒。
+      </div>
+      <button class="btn btn-danger" onclick="clearAllData()">清除所有数据</button>
+    </div>
+  </div>
+
+  <!-- ===== Profile Page ===== -->
+  <div class="page" id="page-profile">
+    <div id="profileContent"></div>
+  </div>
+
+</main>
+
+<!-- ==================== Footer ==================== -->
+<footer class="footer">
+  &copy; 2026 DELTA FORCE 物价情报站 - 单机版 | 数据存储于浏览器本地
+</footer>
+
+<!-- ==================== Login Modal ==================== -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal" style="position:relative;">
+    <button class="modal-close" onclick="closeModal('loginModal')">&times;</button>
+    <h2>登录</h2>
+    <div class="form-group">
+      <label>用户名</label>
+      <input type="text" id="loginUsername" placeholder="请输入用户名">
+    </div>
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" id="loginPassword" placeholder="请输入密码" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="form-error" id="loginError"></div>
+    <button class="btn btn-primary" style="width:100%;padding:12px;" onclick="doLogin()">登录</button>
+    <div class="form-link">没有账号？<a onclick="switchModal('loginModal','registerModal')">立即注册</a></div>
+  </div>
+</div>
+
+<!-- ==================== Register Modal ==================== -->
+<div class="modal-overlay" id="registerModal">
+  <div class="modal" style="position:relative;">
+    <button class="modal-close" onclick="closeModal('registerModal')">&times;</button>
+    <h2>注册</h2>
+    <div class="form-group">
+      <label>用户名（3-20字符）</label>
+      <input type="text" id="regUsername" placeholder="请输入用户名">
+    </div>
+    <div class="form-group">
+      <label>邮箱（选填）</label>
+      <input type="email" id="regEmail" placeholder="请输入邮箱">
+    </div>
+    <div class="form-group">
+      <label>密码（至少6字符）</label>
+      <input type="password" id="regPassword" placeholder="请输入密码">
+    </div>
+    <div class="form-group">
+      <label>确认密码</label>
+      <input type="password" id="regPassword2" placeholder="请再次输入密码" onkeydown="if(event.key==='Enter')doRegister()">
+    </div>
+    <div class="form-error" id="regError"></div>
+    <button class="btn btn-primary" style="width:100%;padding:12px;" onclick="doRegister()">注册</button>
+    <div class="form-link">已有账号？<a onclick="switchModal('registerModal','loginModal')">立即登录</a></div>
+  </div>
+</div>
+
+<!-- ==================== Publish Trade Modal ==================== -->
+<div class="modal-overlay" id="publishTradeModal">
+  <div class="modal" style="position:relative; width:480px;">
+    <button class="modal-close" onclick="closeModal('publishTradeModal')">&times;</button>
+    <h2>发布交易</h2>
+    <div class="form-group">
+      <label>交易类型</label>
+      <select id="pubType">
+        <option value="买入">买入</option>
+        <option value="卖出">卖出</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>物品名称</label>
+      <input type="text" id="pubItemName" placeholder="请输入物品名称">
+    </div>
+    <div class="form-group">
+      <label>价格</label>
+      <input type="number" id="pubPrice" placeholder="请输入价格">
+    </div>
+    <div class="form-group">
+      <label>数量</label>
+      <input type="number" id="pubQuantity" placeholder="请输入数量" value="1">
+    </div>
+    <div class="form-group">
+      <label>描述</label>
+      <textarea id="pubDesc" placeholder="请输入描述信息"></textarea>
+    </div>
+    <div class="form-group">
+      <label>区服</label>
+      <select id="pubServer">
+        <option value="国服">国服</option>
+        <option value="国际服">国际服</option>
+        <option value="亚服">亚服</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>联系方式</label>
+      <input type="text" id="pubContact" placeholder="请输入联系方式">
+    </div>
+    <div class="form-error" id="pubError"></div>
+    <button class="btn btn-primary" style="width:100%;padding:12px;" onclick="doPublishTrade()">发布</button>
+  </div>
+</div>
+
+<!-- ==================== Price Alert Modal ==================== -->
+<div class="modal-overlay" id="alertModal">
+  <div class="modal" style="position:relative;">
+    <button class="modal-close" onclick="closeModal('alertModal')">&times;</button>
+    <h2>设置价格提醒</h2>
+    <div class="form-group">
+      <label>目标价格</label>
+      <input type="number" id="alertPrice" placeholder="请输入目标价格">
+    </div>
+    <div class="form-group">
+      <label>触发条件</label>
+      <select id="alertCondition">
+        <option value="below">低于目标价格时提醒</option>
+        <option value="above">高于目标价格时提醒</option>
+      </select>
+    </div>
+    <div class="form-error" id="alertError"></div>
+    <button class="btn btn-primary" style="width:100%;padding:12px;" onclick="doSetAlert()">设置提醒</button>
+  </div>
+</div>
+
+<!-- ==================== JavaScript ==================== -->
+<script>
+// ===========================
+// Global Data & Utility Functions
+// ===========================
+
+// Simple hash function
+function simpleHash(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return 'h_' + hash;
+}
+
+// localStorage read/write utilities
+function lsGet(key) { try { return JSON.parse(localStorage.getItem(key)); } catch(e) { return null; } }
+function lsSet(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+// Format haf coin price
+function formatHafPrice(price) {
+  if (price >= 100000000) return (price / 100000000).toFixed(2) + '亿';
+  if (price >= 10000) return (price / 10000).toFixed(1) + '万';
+  return price.toLocaleString('zh-CN');
+}
+
+// Format RMB price
+function formatRmbPrice(price) {
+  return '\u00A5' + price.toFixed(2);
+}
+
+// Format price by item type
+function formatItemPrice(item) {
+  if (item.dataSource === 'market') return formatRmbPrice(item.currentPrice);
+  return formatHafPrice(item.currentPrice);
+}
+
+// Format date
+function formatDate(date) {
+  const d = new Date(date);
+  return (d.getMonth()+1) + '/' + d.getDate();
+}
+
+// Format time
+function formatTime(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+// Generate random ID
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2,6); }
+
+// Toast notification
+function showToast(msg, type='info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  const icons = { success: '&#10003;', error: '&#10007;', info: '&#8505;', warning: '&#9888;' };
+  t.className = 'toast toast-' + type;
+  t.innerHTML = '<span>' + (icons[type]||'') + '</span> ' + msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(100px)'; t.style.transition = 'all 0.3s'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+// Modal control
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function switchModal(from, to) { closeModal(from); openModal(to); }
+
+// Rarity tag class
+function rarityClass(r) {
+  const m = {'传说':'rarity-legendary','史诗':'rarity-epic','稀有':'rarity-rare','普通':'rarity-common'};
+  return m[r] || 'rarity-common';
+}
+
+// Rarity icon background class
+function rarityIconBg(r) {
+  const m = {'传说':'legend-bg','史诗':'epic-bg','稀有':'rare-bg','普通':'common-bg'};
+  return m[r] || 'common-bg';
+}
+
+// Item icon/image display helper
+// size: 'sm'(36px), 'md'(48px), 'lg'(80px)
+function getItemDisplay(item, size) {
+  const fallback = item.icon || '&#128230;';
+  if (item.img) {
+    const sizes = { sm: 36, md: 48, lg: 80 };
+    const radiuses = { sm: 6, md: 8, lg: 12 };
+    const s = sizes[size] || 36;
+    const r = radiuses[size] || 6;
+    return '<div class="item-img-container" style="width:'+s+'px;height:'+s+'px;"><img src="'+item.img+'" style="width:'+s+'px;height:'+s+'px;border-radius:'+r+'px;" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><span class="item-img-placeholder" style="display:none;font-size:'+(s*0.5)+'px;">'+fallback+'</span></div>';
+  }
+  const fontSizes = { sm: '20px', md: '28px', lg: '40px' };
+  return '<span style="font-size:'+fontSizes[size]+';">'+fallback+'</span>';
+}
+
+// ===========================
+// Real Item Data - Delta Force
+// ===========================
+
+// Trading items (Haf Coins)
+const TRADING_ITEMS_DEF = [
+  // === Collectibles/Legendary Items ===
+  {id:1, name:'黄金瞪羚', category:'收集品', rarity:'传说', basePrice:435338, img:'https://playerhub.df.qq.com/playerhub/60004/object/15010050001.png', objectID:'15010050001', icon:'🦌', desc:'黄金瞪羚，约300年历史，被阿萨拉王子用于追求潜在伴侣。', source:'长弓溪谷-钻石皇后酒店,航天基地-核心区', dataSource:'trading'},
+  {id:2, name:'强化碳纤维板', category:'收集品', rarity:'传说', basePrice:2150914, img:'https://playerhub.df.qq.com/playerhub/60004/object/15020010031.png', objectID:'15020010031', icon:'🛡️', desc:'一种轻量、高强度、高刚性的先进复合材料。', source:'零号大坝-水泥厂,航天基地-工业区', dataSource:'trading'},
+  {id:3, name:'火箭燃料', category:'收集品', rarity:'传说', basePrice:1498562, img:'https://playerhub.df.qq.com/playerhub/60004/object/15020010033.png', objectID:'15020010033', icon:'🚀', desc:'尚未开封的20升高性能航空燃料。禁止交易。', source:'航天基地-核心区,航天基地-工业区', dataSource:'trading'},
+  {id:4, name:'摄影机', category:'收集品', rarity:'传说', basePrice:628136, img:'https://playerhub.df.qq.com/playerhub/60004/object/15030010012.png', objectID:'15030010012', icon:'📷', desc:'电子物品，可以拍摄16K，240帧高精度视频。', source:'长弓溪谷-哈夫克雷达站,航天基地-核心区', dataSource:'trading'},
+  {id:5, name:'显卡', category:'收集品', rarity:'传说', basePrice:333591, img:'https://playerhub.df.qq.com/playerhub/60004/object/15030050001.png', objectID:'15030050001', icon:'💻', desc:'计算机中专门处理图形数据的硬件设备。', source:'', dataSource:'trading'},
+
+  // === Legendary Items (real price data) ===
+  {id:10, name:'海洋之泪', category:'收集品', rarity:'传说', basePrice:21762188, img:'https://aka.doubaocdn.com/s/92Ce1wF78q', icon:'💎', desc:'T0级，爆率低，交易行多数时候没货', source:'', dataSource:'trading'},
+  {id:11, name:'非洲之心', category:'收集品', rarity:'传说', basePrice:13798384, img:'https://aka.doubaocdn.com/s/6Zei1wF78q', icon:'💎', desc:'官方一度控价为13141314', source:'', dataSource:'trading'},
+  {id:12, name:'复苏呼吸机', category:'医疗道具', rarity:'传说', basePrice:9483636, img:'https://aka.doubaocdn.com/s/WTc21wF78q', icon:'💊', desc:'获取难度极高', source:'', dataSource:'trading'},
+  {id:13, name:'纵横', category:'电子物品', rarity:'传说', basePrice:3657362, img:'https://aka.doubaocdn.com/s/u5Qr1wF78q', icon:'📡', desc:'限定产出地点巴别塔', source:'', dataSource:'trading'},
+  {id:14, name:'万金泪冠', category:'收集品', rarity:'传说', basePrice:3404532, img:'https://aka.doubaocdn.com/s/AwVW1wF78q', icon:'👑', desc:'限定产出地点巴别塔', source:'', dataSource:'trading'},
+  {id:15, name:'微型反应炉', category:'电子物品', rarity:'传说', basePrice:3381974, img:'https://aka.doubaocdn.com/s/i08V1wF78q', icon:'📡', desc:'', source:'', dataSource:'trading'},
+  {id:16, name:'装甲车电池', category:'军用物品', rarity:'传说', basePrice:2639007, img:'https://aka.doubaocdn.com/s/s7bL1wF78q', icon:'🔋', desc:'6000+对局未见过', source:'', dataSource:'trading'},
+  {id:17, name:'ECMO', category:'医疗道具', rarity:'传说', basePrice:2373262, img:'https://aka.doubaocdn.com/s/Y49w1wF78q', icon:'🏥', desc:'S7赛季新增', source:'', dataSource:'trading'},
+  {id:18, name:'便携军用雷达', category:'电子物品', rarity:'传说', basePrice:2154765, img:'https://aka.doubaocdn.com/s/F6IG1wF78q', icon:'📡', desc:'', source:'', dataSource:'trading'},
+  {id:19, name:'主战坦克模型', category:'收集品', rarity:'传说', basePrice:2142119, img:'https://aka.doubaocdn.com/s/SuYI1wF78q', icon:'💎', desc:'', source:'', dataSource:'trading'},
+  {id:20, name:'绝密服务器', category:'电子物品', rarity:'传说', basePrice:2080379, img:'https://aka.doubaocdn.com/s/xL421wF78q', icon:'💻', desc:'', source:'', dataSource:'trading'},
+  {id:21, name:'曼德尔超算单元', category:'电子物品', rarity:'传说', basePrice:2029029, img:'https://aka.doubaocdn.com/s/XysC1wF78q', icon:'💻', desc:'', source:'', dataSource:'trading'},
+  {id:22, name:'扫拖一体机器人', category:'电子物品', rarity:'传说', basePrice:1933703, img:'https://aka.doubaocdn.com/s/0yRs1wF78q', icon:'🤖', desc:'', source:'', dataSource:'trading'},
+  {id:23, name:'动力电池组', category:'电子物品', rarity:'传说', basePrice:1653136, img:'https://aka.doubaocdn.com/s/NVU21wF78q', icon:'🔋', desc:'', source:'', dataSource:'trading'},
+  {id:24, name:'高速磁盘阵列', category:'电子物品', rarity:'传说', basePrice:1559329, img:'https://aka.doubaocdn.com/s/sYuq1wF78q', icon:'💾', desc:'', source:'', dataSource:'trading'},
+  {id:25, name:'自动体外除颤器', category:'医疗道具', rarity:'传说', basePrice:1541706, img:'https://aka.doubaocdn.com/s/8rLg1wF78q', icon:'💊', desc:'医疗堆2*2以上无诈骗', source:'', dataSource:'trading'},
+  {id:26, name:'飞行记录仪', category:'电子物品', rarity:'传说', basePrice:1529030, img:'https://aka.doubaocdn.com/s/wxL91wF78q', icon:'📡', desc:'原黑匣子', source:'', dataSource:'trading'},
+  {id:27, name:'浮力补偿设备', category:'军用物品', rarity:'传说', basePrice:1500000, img:'https://aka.doubaocdn.com/s/KvxZ1wF78q', icon:'🛡️', desc:'', source:'', dataSource:'trading'},
+  {id:28, name:'火箭燃料', category:'军用物品', rarity:'传说', basePrice:1498562, img:'https://aka.doubaocdn.com/s/gCXu1wF78q', icon:'🚀', desc:'', source:'', dataSource:'trading'},
+  {id:29, name:'军用炮弹', category:'军用物品', rarity:'传说', basePrice:1459184, img:'https://aka.doubaocdn.com/s/Dbpf1wF78q', icon:'💣', desc:'', source:'', dataSource:'trading'},
+  {id:30, name:'笔记本电脑', category:'电子物品', rarity:'传说', basePrice:1450111, img:'https://aka.doubaocdn.com/s/z1ty1wF78q', icon:'💻', desc:'', source:'', dataSource:'trading'},
+  {id:31, name:'刀片服务器', category:'电子物品', rarity:'传说', basePrice:1440240, img:'https://aka.doubaocdn.com/s/TocL1wF78q', icon:'💻', desc:'', source:'', dataSource:'trading'},
+  {id:32, name:'云存储阵列', category:'电子物品', rarity:'传说', basePrice:1389546, img:'https://aka.doubaocdn.com/s/i1VH1wF78q', icon:'💾', desc:'', source:'', dataSource:'trading'},
+  {id:33, name:'强力吸尘器', category:'电子物品', rarity:'传说', basePrice:1379738, img:'https://aka.doubaocdn.com/s/oJIy1wF78q', icon:'🤖', desc:'', source:'', dataSource:'trading'},
+  {id:34, name:'克劳狄乌斯半身像', category:'收集品', rarity:'传说', basePrice:1326548, img:'https://aka.doubaocdn.com/s/IO9Y1wF78q', icon:'💎', desc:'', source:'', dataSource:'trading'},
+  {id:35, name:'步战车模型', category:'收集品', rarity:'传说', basePrice:1317112, img:'https://aka.doubaocdn.com/s/D9FJ1wF78q', icon:'💎', desc:'', source:'', dataSource:'trading'},
+  {id:36, name:'雷斯的留声机', category:'收集品', rarity:'传说', basePrice:1282036, img:'https://aka.doubaocdn.com/s/V5N51wF78q', icon:'💎', desc:'', source:'', dataSource:'trading'},
+  {id:37, name:'医疗机械人', category:'医疗道具', rarity:'传说', basePrice:1265066, img:'https://aka.doubaocdn.com/s/HW5d1wF78q', icon:'💊', desc:'', source:'', dataSource:'trading'},
+  {id:38, name:'军用电台', category:'电子物品', rarity:'传说', basePrice:1063816, img:'https://aka.doubaocdn.com/s/EVnl1wF78q', icon:'📡', desc:'曾价值280W+', source:'', dataSource:'trading'},
+  {id:39, name:'乙巳玄武', category:'收集品', rarity:'传说', basePrice:1000000, img:'https://aka.doubaocdn.com/s/xiUx1wF78q', icon:'👑', desc:'春节活动产出，已绝版', source:'', dataSource:'trading'},
+  {id:40, name:'炫彩克小圈', category:'收集品', rarity:'传说', basePrice:588888, img:'https://aka.doubaocdn.com/s/k0xV1wF78q', icon:'💎', desc:'第一个有检视动作的款式', source:'', dataSource:'trading'},
+  {id:41, name:'炫彩麦小蛋', category:'收集品', rarity:'传说', basePrice:588888, img:'https://aka.doubaocdn.com/s/uslj1wF78q', icon:'💎', desc:'系列最早人气款，已绝版', source:'', dataSource:'trading'},
+  {id:42, name:'军用控制终端', category:'电子物品', rarity:'传说', basePrice:388595, img:'https://aka.doubaocdn.com/s/jWwB1wF78q', icon:'💻', desc:'', source:'', dataSource:'trading'},
+  {id:43, name:'高级咖啡豆', category:'收集品', rarity:'传说', basePrice:375736, img:'https://aka.doubaocdn.com/s/sQY81wF78q', icon:'☕', desc:'用于制作刘涛', source:'', dataSource:'trading'},
+  {id:44, name:'万足金条', category:'收集品', rarity:'传说', basePrice:333903, img:'https://aka.doubaocdn.com/s/feEg1wF78q', icon:'💎', desc:'', source:'', dataSource:'trading'},
+  {id:45, name:'G.T.I卫星通信天线', category:'电子物品', rarity:'传说', basePrice:471504, img:'https://aka.doubaocdn.com/s/nK2g1wF78q', icon:'📡', desc:'', source:'', dataSource:'trading'},
+  {id:46, name:'棘龙爪化石', category:'收集品', rarity:'传说', basePrice:350040, img:'https://aka.doubaocdn.com/s/fIHi1wF78q', icon:'💎', desc:'', source:'', dataSource:'trading'},
+  {id:47, name:'奥莉薇娅香槟', category:'收集品', rarity:'传说', basePrice:340710, img:'https://aka.doubaocdn.com/s/lmRv1wF78q', icon:'💎', desc:'', source:'', dataSource:'trading'},
+  {id:48, name:'军用无人机', category:'电子物品', rarity:'传说', basePrice:551235, img:'https://aka.doubaocdn.com/s/XPBc1wF78q', icon:'📡', desc:'', source:'', dataSource:'trading'},
+
+  // === Weapons ===
+  {id:60, name:'M4A1突击步枪', category:'武器', rarity:'史诗', basePrice:62805, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050015.png', objectID:'15080050015', icon:'🔫', desc:'5.56x45mm口径突击步枪', source:'', dataSource:'trading'},
+  {id:61, name:'AK突击步枪', category:'武器', rarity:'稀有', basePrice:24056, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050106.png', objectID:'15080050106', icon:'🔫', desc:'7.62x39mm口径突击步枪', source:'', dataSource:'trading'},
+  {id:62, name:'战术步枪', category:'武器', rarity:'稀有', basePrice:15820, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050012.png', objectID:'15080050012', icon:'🔫', desc:'高精度战术步枪', source:'', dataSource:'trading'},
+  {id:63, name:'冲锋枪', category:'武器', rarity:'普通', basePrice:8500, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050001.png', objectID:'15080050001', icon:'🔫', desc:'9x19mm口径冲锋枪', source:'', dataSource:'trading'},
+  {id:64, name:'狙击步枪', category:'武器', rarity:'史诗', basePrice:45000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050002.png', objectID:'15080050002', icon:'🎯', desc:'高精度栓动狙击步枪', source:'', dataSource:'trading'},
+  {id:65, name:'霰弹枪', category:'武器', rarity:'稀有', basePrice:12000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050003.png', objectID:'15080050003', icon:'🔫', desc:'12号口径霰弹枪', source:'', dataSource:'trading'},
+  {id:66, name:'精确射手步枪', category:'武器', rarity:'史诗', basePrice:38000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050004.png', objectID:'15080050004', icon:'🎯', desc:'7.62x51mm精确射手步枪', source:'', dataSource:'trading'},
+  {id:67, name:'轻机枪', category:'武器', rarity:'稀有', basePrice:22000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050006.png', objectID:'15080050006', icon:'🔫', desc:'5.56x45mm轻机枪', source:'', dataSource:'trading'},
+  {id:68, name:'战斗步枪', category:'武器', rarity:'稀有', basePrice:28000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050007.png', objectID:'15080050007', icon:'🔫', desc:'7.62x51mm战斗步枪', source:'', dataSource:'trading'},
+  {id:69, name:'手枪', category:'武器', rarity:'普通', basePrice:5000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050008.png', objectID:'15080050008', icon:'🔫', desc:'9x19mm半自动手枪', source:'', dataSource:'trading'},
+  {id:70, name:'微声冲锋枪', category:'武器', rarity:'史诗', basePrice:35000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050009.png', objectID:'15080050009', icon:'🔫', desc:'消音冲锋枪', source:'', dataSource:'trading'},
+  {id:71, name:'信号枪', category:'武器', rarity:'普通', basePrice:3000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050010.png', objectID:'15080050010', icon:'🔫', desc:'发射信号弹', source:'', dataSource:'trading'},
+  {id:72, name:'步枪', category:'武器', rarity:'普通', basePrice:15000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050011.png', objectID:'15080050011', icon:'🔫', desc:'5.56x45mm步枪', source:'', dataSource:'trading'},
+  {id:73, name:'霰弹枪M2', category:'武器', rarity:'稀有', basePrice:18000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050013.png', objectID:'15080050013', icon:'🔫', desc:'泵动式霰弹枪', source:'', dataSource:'trading'},
+  {id:74, name:'精确步枪M2', category:'武器', rarity:'史诗', basePrice:42000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050014.png', objectID:'15080050014', icon:'🎯', desc:'高精度精确步枪', source:'', dataSource:'trading'},
+  {id:75, name:'突击步枪M2', category:'武器', rarity:'稀有', basePrice:25000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050016.png', objectID:'15080050016', icon:'🔫', desc:'7.62x39mm突击步枪', source:'', dataSource:'trading'},
+  {id:76, name:'冲锋枪M2', category:'武器', rarity:'普通', basePrice:10000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050017.png', objectID:'15080050017', icon:'🔫', desc:'.45ACP冲锋枪', source:'', dataSource:'trading'},
+  {id:77, name:'狙击步枪M2', category:'武器', rarity:'史诗', basePrice:50000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050018.png', objectID:'15080050018', icon:'🎯', desc:'.338拉普阿 Magnum狙击步枪', source:'', dataSource:'trading'},
+  {id:78, name:'战术步枪M2', category:'武器', rarity:'稀有', basePrice:20000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050019.png', objectID:'15080050019', icon:'🔫', desc:'.300 BLK战术步枪', source:'', dataSource:'trading'},
+  {id:79, name:'机枪', category:'武器', rarity:'稀有', basePrice:30000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050020.png', objectID:'15080050020', icon:'🔫', desc:'7.62x51mm通用机枪', source:'', dataSource:'trading'},
+  {id:80, name:'手枪M2', category:'武器', rarity:'普通', basePrice:6000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050021.png', objectID:'15080050021', icon:'🔫', desc:'.45ACP手枪', source:'', dataSource:'trading'},
+  {id:81, name:'微声手枪', category:'武器', rarity:'稀有', basePrice:8000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050022.png', objectID:'15080050022', icon:'🔫', desc:'集成消音器手枪', source:'', dataSource:'trading'},
+  {id:82, name:'突击步枪M3', category:'武器', rarity:'史诗', basePrice:32000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050023.png', objectID:'15080050023', icon:'🔫', desc:'5.56x45mm突击步枪', source:'', dataSource:'trading'},
+  {id:83, name:'霰弹枪M3', category:'武器', rarity:'稀有', basePrice:16000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050024.png', objectID:'15080050024', icon:'🔫', desc:'半自动霰弹枪', source:'', dataSource:'trading'},
+  {id:84, name:'狙击步枪M3', category:'武器', rarity:'传说', basePrice:65000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15080050025.png', objectID:'15080050025', icon:'🎯', desc:'.338拉普阿 Magnum狙击步枪', source:'', dataSource:'trading'},
+
+  // === Equipment ===
+  {id:90, name:'战术背心', category:'装备', rarity:'普通', basePrice:5000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15070010001.png', objectID:'15070010001', icon:'🦺', desc:'基础防弹背心', source:'', dataSource:'trading'},
+  {id:91, name:'防弹头盔', category:'装备', rarity:'稀有', basePrice:12000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15070010002.png', objectID:'15070010002', icon:'⛑️', desc:'防弹头盔', source:'', dataSource:'trading'},
+  {id:92, name:'重型护甲', category:'装备', rarity:'史诗', basePrice:35000, img:'https://playerhub.df.qq.com/playerhub/60004/object/15070010005.png', objectID:'15070010005', icon:'🛡️', desc:'高级防护装备', source:'', dataSource:'trading'},
+];
+
+// Market items (RMB)
+const MARKET_ITEMS_DEF = [
+  {id:101, name:'暗影刺客套装', category:'角色皮肤', rarity:'传说', basePrice:288, icon:'👤', desc:'全面战场限定角色皮肤', dataSource:'market'},
+  {id:102, name:'烈焰战士套装', category:'角色皮肤', rarity:'传说', basePrice:328, icon:'👤', desc:'全面战场限定角色皮肤', dataSource:'market'},
+  {id:103, name:'极地猎人套装', category:'角色皮肤', rarity:'史诗', basePrice:168, icon:'👤', desc:'冬季主题角色皮肤', dataSource:'market'},
+  {id:104, name:'沙漠风暴套装', category:'角色皮肤', rarity:'史诗', basePrice:148, icon:'👤', desc:'沙漠主题角色皮肤', dataSource:'market'},
+  {id:105, name:'黄金AK-47皮肤', category:'武器皮肤', rarity:'传说', basePrice:458, icon:'🔫', desc:'AK-47传说级金色皮肤', dataSource:'market'},
+  {id:106, name:'霓虹M4A1皮肤', category:'武器皮肤', rarity:'史诗', basePrice:198, icon:'🔫', desc:'M4A1赛博朋克风格皮肤', dataSource:'market'},
+  {id:107, name:'龙纹AWP皮肤', category:'武器皮肤', rarity:'传说', basePrice:528, icon:'🎯', desc:'AWP龙纹传说级皮肤', dataSource:'market'},
+  {id:108, name:'虎纹SCAR-H皮肤', category:'武器皮肤', rarity:'史诗', basePrice:228, icon:'🔫', desc:'SCAR-H虎纹皮肤', dataSource:'market'},
+  {id:109, name:'幽灵面罩', category:'面部装饰', rarity:'稀有', basePrice:68, icon:'🎭', desc:'骷髅幽灵风格面罩', dataSource:'market'},
+  {id:110, name:'战术背包(限定版)', category:'背部装饰', rarity:'史诗', basePrice:128, icon:'🎒', desc:'限定版战术背包外观', dataSource:'market'},
+  {id:111, name:'炫彩击杀特效', category:'击杀特效', rarity:'稀有', basePrice:88, icon:'✨', desc:'击杀敌人时的特效', dataSource:'market'},
+  {id:112, name:'金色降落伞', category:'降落伞', rarity:'史诗', basePrice:158, icon:'🪂', desc:'金色降落伞外观', dataSource:'market'},
+  {id:113, name:'冰晶武器箱', category:'武器箱', rarity:'稀有', basePrice:38, icon:'📦', desc:'可能开出稀有武器皮肤', dataSource:'market'},
+  {id:114, name:'传说武器箱', category:'武器箱', rarity:'史诗', basePrice:98, icon:'📦', desc:'可能开出传说级武器皮肤', dataSource:'market'},
+  {id:115, name:'钻石降落伞', category:'降落伞', rarity:'传说', basePrice:388, icon:'🪂', desc:'钻石主题限定降落伞', dataSource:'market'},
+];
+
+// Merge all item definitions
+const ALL_ITEMS_DEF = [...TRADING_ITEMS_DEF, ...MARKET_ITEMS_DEF];
+const TOTAL_ITEMS_COUNT = ALL_ITEMS_DEF.length;
+
+// Generate 31-day hourly price history (multiple samples per day)
+// Each entry: { date: 'YYYY-MM-DD', hour: 0-23, price, volume, timestamp }
+function generatePriceHistory(basePrice, isMarket) {
+  const history = [];
+  let price = basePrice * (0.9 + Math.random() * 0.2);
+  const today = new Date();
+  const now = today.getHours();
+  let volatility;
+  if (basePrice > 100000) { volatility = 0.06; }
+  else if (basePrice < 10000) { volatility = 0.20; }
+  else { volatility = 0.16; }
+
+  // Sample every 2 hours for past 30 days, every hour for today
+  for (let i = 30; i >= 0; i--) {
+    const date = new Date(today);
+    date.setDate(date.getDate() - i);
+    const dayStr = date.toISOString().split('T')[0];
+    const isToday = (i === 0);
+
+    if (isToday) {
+      // Today: sample every hour up to current hour
+      for (let h = 0; h <= now; h++) {
+        const change = (Math.random() - 0.48) * volatility;
+        price = price * (1 + change);
+        price = Math.max(basePrice * 0.5, price);
+        const volume = isMarket ? Math.floor(Math.random() * 100) + 10 : Math.floor(Math.random() * 500) + 50;
+        const ts = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, Math.floor(Math.random()*60)).toISOString();
+        history.push({
+          date: dayStr,
+          hour: h,
+          price: isMarket ? Math.round(price * 100) / 100 : Math.round(price),
+          volume: volume,
+          timestamp: ts
+        });
+      }
+    } else {
+      // Past days: sample every 3 hours (8 samples per day)
+      for (let h = 0; h < 24; h += 3) {
+        const change = (Math.random() - 0.48) * volatility;
+        price = price * (1 + change);
+        price = Math.max(basePrice * 0.5, price);
+        const volume = isMarket ? Math.floor(Math.random() * 100) + 10 : Math.floor(Math.random() * 500) + 50;
+        const ts = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, Math.floor(Math.random()*60)).toISOString();
+        history.push({
+          date: dayStr,
+          hour: h,
+          price: isMarket ? Math.round(price * 100) / 100 : Math.round(price),
+          volume: volume,
+          timestamp: ts
+        });
+      }
+    }
+  }
+  return history;
+}
+
+// Aggregate hourly data into daily averages for charts
+function aggregateDaily(history) {
+  const dayMap = {};
+  history.forEach(h => {
+    if (!dayMap[h.date]) {
+      dayMap[h.date] = { prices: [], volumes: [] };
+    }
+    dayMap[h.date].prices.push(h.price);
+    dayMap[h.date].volumes.push(h.volume);
+  });
+  return Object.keys(dayMap).sort().map(date => {
+    const prices = dayMap[date].prices;
+    const volumes = dayMap[date].volumes;
+    const avgPrice = prices.reduce((a,b) => a+b, 0) / prices.length;
+    const totalVol = volumes.reduce((a,b) => a+b, 0);
+    return {
+      date: date,
+      price: Math.round(avgPrice),
+      volume: totalVol,
+      min: Math.min(...prices),
+      max: Math.max(...prices),
+      samples: prices.length
+    };
+  });
+}
+
+// Get today's hourly prices for an item
+function getTodayHourly(history) {
+  const today = new Date().toISOString().split('T')[0];
+  return history.filter(h => h.date === today).sort((a,b) => a.hour - b.hour);
+}
+
+// Get the latest price change info
+function getLatestChange(history) {
+  if (history.length < 2) return { change: 0, prevPrice: 0, currentPrice: history.length ? history[0].price : 0 };
+  const latest = history[history.length - 1];
+  const prev = history[history.length - 2];
+  return {
+    change: prev.price > 0 ? ((latest.price - prev.price) / prev.price * 100) : 0,
+    prevPrice: prev.price,
+    currentPrice: latest.price,
+    timestamp: latest.timestamp,
+    hour: latest.hour
+  };
+}
+
+// Get 24h change (compare current to same hour yesterday)
+function get24hChange(history) {
+  if (history.length < 2) return 0;
+  const current = history[history.length - 1].price;
+  // Find the entry from ~24 hours ago
+  const targetTs = new Date(new Date(history[history.length - 1].timestamp).getTime() - 24 * 3600 * 1000);
+  const targetDate = targetTs.toISOString().split('T')[0];
+  const targetHour = targetTs.getHours();
+  const yesterdayEntries = history.filter(h => h.date === targetDate);
+  const closest = yesterdayEntries.reduce((best, h) => {
+    return Math.abs(h.hour - targetHour) < Math.abs(best.hour - targetHour) ? h : best;
+  }, yesterdayEntries[0]);
+  if (!closest) return 0;
+  return closest.price > 0 ? ((current - closest.price) / closest.price * 100) : 0;
+}
+
+// Data version control
+const DATA_VERSION = 'v6-realtime';
+if (localStorage.getItem('df_data_version') !== DATA_VERSION) {
+  localStorage.removeItem('df_items_v2');
+  localStorage.removeItem('df_items_data');
+  localStorage.setItem('df_data_version', DATA_VERSION);
+}
+
+// Initialize item data (with cache)
+function initItems() {
+  let items = lsGet('df_items_v2');
+  if (items && items.length === TOTAL_ITEMS_COUNT) return items;
+  items = ALL_ITEMS_DEF.map(def => {
+    const history = generatePriceHistory(def.basePrice, def.dataSource === 'market');
+    const last = history[history.length - 1];
+    return {
+      ...def,
+      priceHistory: history,
+      currentPrice: last.price,
+      prevPrice: history.length > 1 ? history[history.length - 2].price : last.price,
+      volume: last.volume,
+      updatedAt: last.timestamp,
+      lastUpdateHour: last.hour
+    };
+  });
+  lsSet('df_items_v2', items);
+  return items;
+}
+
+function getItems() { return initItems(); }
+function getTradingItems() { return getItems().filter(i => i.dataSource === 'trading'); }
+function getMarketItems() { return getItems().filter(i => i.dataSource === 'market'); }
+function getItem(id) { return getItems().find(i => i.id === id); }
+
+// ===========================
+// Real-time Price Simulation
+// ===========================
+
+let priceUpdateTimer = null;
+let lastPriceUpdate = 0;
+const PRICE_UPDATE_INTERVAL = 30000; // 30 seconds
+
+// Simulate a real-time price tick for all items
+function simulatePriceTick() {
+  let items = lsGet('df_items_v2');
+  if (!items) return;
+  const now = new Date();
+  const currentHour = now.getHours();
+  const currentMin = now.getMinutes();
+  let updatedCount = 0;
+
+  items.forEach(item => {
+    // Determine volatility based on price level
+    let volatility;
+    if (item.basePrice > 100000) volatility = 0.008;
+    else if (item.basePrice < 10000) volatility = 0.025;
+    else volatility = 0.018;
+
+    // Random price change
+    const change = (Math.random() - 0.48) * volatility;
+    const oldPrice = item.currentPrice;
+    let newPrice = oldPrice * (1 + change);
+    newPrice = Math.max(item.basePrice * 0.3, newPrice);
+    newPrice = item.dataSource === 'market' ? Math.round(newPrice * 100) / 100 : Math.round(newPrice);
+
+    // Update current price
+    item.prevPrice = oldPrice;
+    item.currentPrice = newPrice;
+    item.updatedAt = now.toISOString();
+    item.lastUpdateHour = currentHour;
+
+    // Add new hourly data point (only if hour changed or first tick of the session)
+    const lastEntry = item.priceHistory[item.priceHistory.length - 1];
+    const todayStr = now.toISOString().split('T')[0];
+    if (lastEntry && lastEntry.date === todayStr && lastEntry.hour === currentHour) {
+      // Same hour: update the existing entry
+      lastEntry.price = newPrice;
+      lastEntry.timestamp = now.toISOString();
+      lastEntry.volume = Math.floor(Math.random() * 50) + 10;
+    } else {
+      // New hour: add a new entry
+      item.priceHistory.push({
+        date: todayStr,
+        hour: currentHour,
+        price: newPrice,
+        volume: Math.floor(Math.random() * 500) + 50,
+        timestamp: now.toISOString()
+      });
+    }
+
+    // Keep history manageable (max 500 entries per item)
+    if (item.priceHistory.length > 500) {
+      item.priceHistory = item.priceHistory.slice(-400);
+    }
+
+    updatedCount++;
+  });
+
+  lsSet('df_items_v2', items);
+  lastPriceUpdate = Date.now();
+
+  // Silently update visible prices if on relevant page
+  updateVisiblePrices(items);
+}
+
+// Update prices on the current page without full re-render
+function updateVisiblePrices(items) {
+  // Update ticker if visible
+  const tickerEl = document.getElementById('priceTicker');
+  if (tickerEl && currentPage === 'home') {
+    renderPriceTicker();
+  }
+
+  // Update summary cards on trading/market pages
+  if (currentPage === 'trading') {
+    const summaryEl = document.getElementById('tradingSummary');
+    if (summaryEl) {
+      const tradingItems = items.filter(i => i.dataSource === 'trading');
+      const prices = tradingItems.map(i => i.currentPrice);
+      const avg = prices.length ? Math.round(prices.reduce((a,b)=>a+b,0)/prices.length) : 0;
+      const max = prices.length ? Math.max(...prices) : 0;
+      const min = prices.length ? Math.min(...prices) : 0;
+      summaryEl.innerHTML = '<div class="summary-card"><div class="summary-card-label">物品总数</div><div class="summary-card-value">' + tradingItems.length + '</div></div>'
+        + '<div class="summary-card"><div class="summary-card-label">平均价格</div><div class="summary-card-value">' + formatHafPrice(avg) + '</div></div>'
+        + '<div class="summary-card"><div class="summary-card-label">最高价</div><div class="summary-card-value" style="color:var(--danger);">' + formatHafPrice(max) + '</div></div>'
+        + '<div class="summary-card"><div class="summary-card-label">最低价</div><div class="summary-card-value" style="color:var(--success);">' + formatHafPrice(min) + '</div></div>';
+    }
+  }
+
+  // Flash animation on changed price cells
+  document.querySelectorAll('.price-cell').forEach(cell => {
+    const itemId = parseInt(cell.dataset.itemId);
+    const item = items.find(i => i.id === itemId);
+    if (item && cell.dataset.lastPrice !== String(item.currentPrice)) {
+      cell.dataset.lastPrice = item.currentPrice;
+      const isUp = item.currentPrice > item.prevPrice;
+      cell.style.animation = 'none';
+      cell.offsetHeight; // trigger reflow
+      cell.style.animation = isUp ? 'priceFlashUp 0.6s ease' : 'priceFlashDown 0.6s ease';
+    }
+  });
+}
+
+// Start real-time price updates
+function startPriceUpdates() {
+  if (priceUpdateTimer) clearInterval(priceUpdateTimer);
+  // First tick immediately
+  simulatePriceTick();
+  // Then every 30 seconds
+  priceUpdateTimer = setInterval(simulatePriceTick, PRICE_UPDATE_INTERVAL);
+}
+
+// Format relative time (e.g., "刚刚", "3分钟前")
+function formatRelativeTime(isoStr) {
+  const now = Date.now();
+  const then = new Date(isoStr).getTime();
+  const diff = Math.floor((now - then) / 1000);
+  if (diff < 10) return '刚刚';
+  if (diff < 60) return diff + '秒前';
+  if (diff < 3600) return Math.floor(diff / 60) + '分钟前';
+  if (diff < 86400) return Math.floor(diff / 3600) + '小时前';
+  return Math.floor(diff / 86400) + '天前';
+}
+
+// ===========================
+// User System
+// ===========================
+
+function getUsers() { return lsGet('df_users') || []; }
+function getCurrentUser() { return lsGet('df_current_user'); }
+function setCurrentUser(u) { lsSet('df_current_user', u); }
+function logoutUser() { localStorage.removeItem('df_current_user'); renderUserArea(); showToast('已退出登录', 'info'); }
+
+function doRegister() {
+  const username = document.getElementById('regUsername').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pwd = document.getElementById('regPassword').value;
+  const pwd2 = document.getElementById('regPassword2').value;
+  const errEl = document.getElementById('regError');
+  errEl.classList.remove('show');
+  if (!username || username.length < 3 || username.length > 20) { errEl.textContent = '用户名需3-20个字符'; errEl.classList.add('show'); return; }
+  const users = getUsers();
+  if (users.find(u => u.username === username)) { errEl.textContent = '用户名已存在'; errEl.classList.add('show'); return; }
+  if (pwd.length < 6) { errEl.textContent = '密码至少6个字符'; errEl.classList.add('show'); return; }
+  if (pwd !== pwd2) { errEl.textContent = '两次密码不一致'; errEl.classList.add('show'); return; }
+  const newUser = { id: genId(), username: username, password: simpleHash(pwd), email: email, createdAt: new Date().toISOString() };
+  users.push(newUser);
+  lsSet('df_users', users);
+  closeModal('registerModal');
+  showToast('注册成功，请登录', 'success');
+  document.getElementById('regUsername').value = '';
+  document.getElementById('regEmail').value = '';
+  document.getElementById('regPassword').value = '';
+  document.getElementById('regPassword2').value = '';
+  openModal('loginModal');
+}
+
+function doLogin() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const pwd = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  errEl.classList.remove('show');
+  if (!username || !pwd) { errEl.textContent = '请输入用户名和密码'; errEl.classList.add('show'); return; }
+  const users = getUsers();
+  const user = users.find(u => u.username === username && u.password === simpleHash(pwd));
+  if (!user) { errEl.textContent = '用户名或密码错误'; errEl.classList.add('show'); return; }
+  setCurrentUser({ id: user.id, username: user.username, token: genId() });
+  closeModal('loginModal');
+  showToast('登录成功，欢迎 ' + user.username, 'success');
+  renderUserArea();
+  document.getElementById('loginUsername').value = '';
+  document.getElementById('loginPassword').value = '';
+  refreshCurrentPage();
+}
+
+function renderUserArea() {
+  const area = document.getElementById('userArea');
+  const user = getCurrentUser();
+  if (user) {
+    area.innerHTML = '<button class="user-btn" style="background:var(--accent-dim);color:var(--accent-light);border:1px solid rgba(124,92,252,0.3);" onclick="toggleDropdown()">' + user.username + ' &#9662;</button>'
+      + '<div class="user-dropdown" id="userDropdown">'
+      + '<div class="dropdown-item" onclick="navigate(\'profile\');closeDropdown()">&#128100; 个人中心</div>'
+      + '<div class="dropdown-item" onclick="navigate(\'profile\');closeDropdown()">&#11088; 我的收藏</div>'
+      + '<div class="dropdown-item" onclick="navigate(\'settings\');closeDropdown()">&#9881; 系统设置</div>'
+      + '<div class="dropdown-divider"></div>'
+      + '<div class="dropdown-item" onclick="logoutUser();closeDropdown()" style="color:var(--danger);">&#128682; 退出登录</div>'
+      + '</div>';
+  } else {
+    area.innerHTML = '<button class="user-btn register-btn" onclick="openModal(\'registerModal\')">注册</button>'
+      + '<button class="user-btn login-btn" onclick="openModal(\'loginModal\')">登录</button>';
+  }
+}
+
+function toggleDropdown() { document.getElementById('userDropdown').classList.toggle('show'); }
+function closeDropdown() { const d = document.getElementById('userDropdown'); if (d) d.classList.remove('show'); }
+document.addEventListener('click', function(e) { if (!e.target.closest('.user-area')) closeDropdown(); });
+
+// ===========================
+// Favorites System
+// ===========================
+
+function getFavorites() { return lsGet('df_favorites') || []; }
+function isFavorited(itemId) {
+  const user = getCurrentUser();
+  if (!user) return false;
+  return getFavorites().some(f => f.userId === user.id && f.itemId === itemId);
+}
+function toggleFavorite(itemId) {
+  const user = getCurrentUser();
+  if (!user) { showToast('请先登录', 'warning'); openModal('loginModal'); return; }
+  let favs = getFavorites();
+  const idx = favs.findIndex(f => f.userId === user.id && f.itemId === itemId);
+  if (idx >= 0) { favs.splice(idx, 1); showToast('已取消收藏', 'info'); }
+  else { favs.push({ userId: user.id, itemId: itemId, createdAt: new Date().toISOString() }); showToast('已添加收藏', 'success'); }
+  lsSet('df_favorites', favs);
+  const btn = document.getElementById('favBtn');
+  if (btn) {
+    btn.textContent = isFavorited(itemId) ? '已收藏' : '收藏';
+    btn.className = isFavorited(itemId) ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm';
+  }
+}
+
+// ===========================
+// Price Alert System
+// ===========================
+
+function getAlerts() { return lsGet('df_price_alerts') || []; }
+function setAlerts(alerts) { lsSet('df_price_alerts', alerts); }
+let currentAlertItemId = null;
+
+function openAlertModal(itemId) {
+  const user = getCurrentUser();
+  if (!user) { showToast('请先登录', 'warning'); openModal('loginModal'); return; }
+  currentAlertItemId = itemId;
+  document.getElementById('alertPrice').value = '';
+  document.getElementById('alertCondition').value = 'below';
+  document.getElementById('alertError').classList.remove('show');
+  openModal('alertModal');
+}
+
+function doSetAlert() {
+  const price = parseFloat(document.getElementById('alertPrice').value);
+  const condition = document.getElementById('alertCondition').value;
+  const errEl = document.getElementById('alertError');
+  errEl.classList.remove('show');
+  if (!price || price <= 0) { errEl.textContent = '请输入有效的价格'; errEl.classList.add('show'); return; }
+  const user = getCurrentUser();
+  const alerts = getAlerts();
+  alerts.push({ id: genId(), userId: user.id, itemId: currentAlertItemId, targetPrice: price, condition: condition, triggered: false, createdAt: new Date().toISOString() });
+  setAlerts(alerts);
+  closeModal('alertModal');
+  showToast('价格提醒已设置', 'success');
+}
+
+function checkAlerts(itemId) {
+  const user = getCurrentUser();
+  if (!user) return;
+  const item = getItem(itemId);
+  if (!item) return;
+  const alerts = getAlerts().filter(a => a.userId === user.id && a.itemId === itemId && !a.triggered);
+  alerts.forEach(alert => {
+    let triggered = false;
+    if (alert.condition === 'below' && item.currentPrice <= alert.targetPrice) triggered = true;
+    if (alert.condition === 'above' && item.currentPrice >= alert.targetPrice) triggered = true;
+    if (triggered) {
+      showToast(item.name + ' 已达到目标价格！当前价格 ' + formatItemPrice(item), 'warning');
+      let all = getAlerts();
+      const a = all.find(x => x.id === alert.id);
+      if (a) a.triggered = true;
+      setAlerts(all);
+    }
+  });
+}
+
+// ===========================
+// Trade Info System
+// ===========================
+
+function getTrades() { return lsGet('df_trades') || []; }
+function setTrades(trades) { lsSet('df_trades', trades); }
+
+function initSampleTrades() {
+  let trades = getTrades();
+  if (trades.length > 0) return;
+  const sampleUsers = ['战术大师', '狙击精英', '冲锋王者', '暗影猎手', '钢铁堡垒'];
+  const items = getItems();
+  const servers = ['国服', '国际服', '亚服'];
+  for (let i = 0; i < 12; i++) {
+    const item = items[Math.floor(Math.random() * items.length)];
+    const isBuy = Math.random() > 0.5;
+    trades.push({
+      id: genId(), type: isBuy ? '买入' : '卖出', itemName: item.name,
+      price: item.dataSource === 'market' ? Math.round(item.currentPrice * (0.8 + Math.random() * 0.4) * 100) / 100 : Math.round(item.currentPrice * (0.8 + Math.random() * 0.4)),
+      quantity: Math.floor(Math.random() * 5) + 1,
+      description: isBuy ? '求购此物品，价格可商量' : '闲置出售，成色良好',
+      server: servers[Math.floor(Math.random() * servers.length)],
+      publisher: sampleUsers[Math.floor(Math.random() * sampleUsers.length)],
+      publisherId: null,
+      status: Math.random() > 0.3 ? '进行中' : '已关闭',
+      createdAt: new Date(Date.now() - Math.random() * 7 * 24 * 3600 * 1000).toISOString()
+    });
+  }
+  setTrades(trades);
+}
+
+function doPublishTrade() {
+  const user = getCurrentUser();
+  if (!user) return;
+  const type = document.getElementById('pubType').value;
+  const itemName = document.getElementById('pubItemName').value.trim();
+  const price = parseFloat(document.getElementById('pubPrice').value);
+  const quantity = parseInt(document.getElementById('pubQuantity').value) || 1;
+  const desc = document.getElementById('pubDesc').value.trim();
+  const server = document.getElementById('pubServer').value;
+  const contact = document.getElementById('pubContact').value.trim();
+  const errEl = document.getElementById('pubError');
+  errEl.classList.remove('show');
+  if (!itemName) { errEl.textContent = '请输入物品名称'; errEl.classList.add('show'); return; }
+  if (!price || price <= 0) { errEl.textContent = '请输入有效价格'; errEl.classList.add('show'); return; }
+  const trades = getTrades();
+  trades.push({
+    id: genId(), type, itemName, price, quantity,
+    description: desc || (type === '买入' ? '求购此物品' : '出售此物品'),
+    server, contact, publisher: user.username, publisherId: user.id,
+    status: '进行中', createdAt: new Date().toISOString()
+  });
+  setTrades(trades);
+  closeModal('publishTradeModal');
+  showToast('交易发布成功', 'success');
+  renderTradeInfoPage();
+}
+
+function closeTrade(tradeId) {
+  let trades = getTrades();
+  const t = trades.find(x => x.id === tradeId);
+  if (t) { t.status = '已关闭'; setTrades(trades); showToast('交易已关闭', 'info'); renderTradeInfoPage(); }
+}
+
+function deleteTrade(tradeId) {
+  let trades = getTrades().filter(x => x.id !== tradeId);
+  setTrades(trades);
+  showToast('交易已删除', 'info');
+  renderTradeInfoPage();
+}
+
+// ===========================
+// Credential Management
+// ===========================
+
+function saveCredentials() {
+  const openid = document.getElementById('credOpenid').value.trim();
+  const token = document.getElementById('credToken').value.trim();
+  const acctype = document.getElementById('credAcctype').value.trim();
+  lsSet('df_credentials', { openid, token, acctype, savedAt: new Date().toISOString() });
+  showToast('凭证已保存', 'success');
+  renderCredentialStatus();
+}
+
+function deleteCredentials() {
+  localStorage.removeItem('df_credentials');
+  document.getElementById('credOpenid').value = '';
+  document.getElementById('credToken').value = '';
+  document.getElementById('credAcctype').value = '';
+  showToast('凭证已删除', 'info');
+  renderCredentialStatus();
+}
+
+function renderCredentialStatus() {
+  const cred = lsGet('df_credentials');
+  const el = document.getElementById('credStatus');
+  if (cred && cred.openid) {
+    el.className = 'credential-status connected';
+    el.textContent = '状态：已配置 | 保存时间：' + formatTime(cred.savedAt);
+  } else {
+    el.className = 'credential-status disconnected';
+    el.textContent = '状态：未配置';
+  }
+}
+
+function loadCredentials() {
+  const cred = lsGet('df_credentials');
+  if (cred) {
+    document.getElementById('credOpenid').value = cred.openid || '';
+    document.getElementById('credToken').value = cred.token || '';
+    document.getElementById('credAcctype').value = cred.acctype || '';
+  }
+  renderCredentialStatus();
+}
+
+function clearAllData() {
+  if (!confirm('确定要清除所有数据吗？此操作不可撤销！')) return;
+  if (!confirm('再次确认：将删除所有用户、交易、收藏和提醒数据！')) return;
+  const keys = ['df_users','df_current_user','df_trades','df_favorites','df_price_alerts','df_credentials','df_items_v2'];
+  keys.forEach(k => localStorage.removeItem(k));
+  showToast('所有数据已清除', 'success');
+  initItems();
+  initSampleTrades();
+  renderUserArea();
+  navigate('home');
+}
+
+// ===========================
+// Routing & Page Rendering
+// ===========================
+
+let currentPage = 'home';
+
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + page);
+  if (target) target.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => { n.classList.toggle('active', n.dataset.page === page); });
+  switch(page) {
+    case 'home': renderHomePage(); break;
+    case 'trading': renderTradingPage(); break;
+    case 'market': renderMarketPage(); break;
+    case 'trade-info': renderTradeInfoPage(); break;
+    case 'settings': loadCredentials(); break;
+    case 'profile': renderProfilePage(); break;
+  }
+  window.scrollTo(0, 0);
+}
+
+function refreshCurrentPage() { navigate(currentPage); }
+
+function handleGlobalSearch(e) {
+  if (e.key === 'Enter') {
+    const q = e.target.value.trim().toLowerCase();
+    if (!q) return;
+    const items = getItems();
+    const found = items.find(i => i.name.toLowerCase().includes(q));
+    if (found) { showDetail(found.id); e.target.value = ''; }
+    else { showToast('未找到匹配的物品', 'error'); }
+  }
+}
+
+// ===========================
+// Home Page Rendering
+// ===========================
+
+function renderHomePage() {
+  const tradingItems = getTradingItems();
+  const marketItems = getMarketItems();
+  const users = getUsers();
+
+  // Hero floating stat cards
+  const topPrice = [...tradingItems].sort((a,b) => b.currentPrice - a.currentPrice)[0];
+  const avgPrice = tradingItems.length ? Math.round(tradingItems.reduce((a,b)=>a+b.currentPrice,0)/tradingItems.length) : 0;
+  document.getElementById('heroStats').innerHTML = '<div class="hero-stat-card"><div class="hero-stat-value">' + formatHafPrice(topPrice ? topPrice.currentPrice : 0) + '</div><div class="hero-stat-label">最高价值物品</div></div>'
+    + '<div class="hero-stat-card"><div class="hero-stat-value">' + formatHafPrice(avgPrice) + '</div><div class="hero-stat-label">交易行均价</div></div>'
+    + '<div class="hero-stat-card"><div class="hero-stat-value">' + tradingItems.length + '</div><div class="hero-stat-label">在售物品</div></div>';
+
+  // Stat cards
+  document.getElementById('homeStats').innerHTML = '<div class="card stat-card"><div class="stat-value">' + tradingItems.length + '</div><div class="stat-label">交易行物品</div></div>'
+    + '<div class="card stat-card"><div class="stat-value">' + marketItems.length + '</div><div class="stat-label">市场物品</div></div>'
+    + '<div class="card stat-card"><div class="stat-value">' + getItems().filter(i => { const h = i.priceHistory; return h.length > 1 && h[h.length-1].price !== h[h.length-2].price; }).length + '</div><div class="stat-label">今日更新</div></div>'
+    + '<div class="card stat-card"><div class="stat-value">' + users.length + '</div><div class="stat-label">注册用户</div></div>';
+
+  renderHomeTrendChart(tradingItems);
+
+  // Hot legendary items
+  const hotTrading = [...tradingItems].sort((a,b) => b.currentPrice - a.currentPrice).slice(0, 5);
+  document.getElementById('hotItems').innerHTML = hotTrading.map((item, idx) => {
+    const h = item.priceHistory;
+    const change = h.length > 1 ? ((h[h.length-1].price - h[h.length-2].price) / h[h.length-2].price * 100) : 0;
+    const rankClass = idx === 0 ? 'r1' : idx === 1 ? 'r2' : idx === 2 ? 'r3' : '';
+    return '<div class="card hot-item" onclick="showDetail(' + item.id + ')">'
+      + '<div class="hot-rank ' + rankClass + '">' + (idx+1) + '</div>'
+      + '<div class="hot-icon">' + getItemDisplay(item, 'md') + '</div>'
+      + '<div class="hot-name">' + item.name + '</div>'
+      + '<div class="hot-price">' + formatHafPrice(item.currentPrice) + '<span class="price-unit">哈夫币</span></div>'
+      + '<div class="hot-change ' + (change >= 0 ? 'price-change-up' : 'price-change-down') + '">' + (change >= 0 ? '&#9650; +' : '&#9660; ') + change.toFixed(1) + '%</div>'
+      + '</div>';
+  }).join('');
+}
+
+function renderHomeTrendChart(tradingItems) {
+  const chart = echarts.init(document.getElementById('homeTrendChart'));
+  const topItems = [...tradingItems].sort((a,b) => b.basePrice - a.basePrice).slice(0, 5);
+  // Use daily aggregated data for the chart
+  const dailyData = topItems.map(item => aggregateDaily(item.priceHistory));
+  const dates = dailyData[0].map(d => formatDate(d.date));
+  const series = topItems.map((item, idx) => ({
+    name: item.name,
+    type: 'line',
+    smooth: true,
+    symbol: 'none',
+    lineStyle: { width: 2 },
+    data: dailyData[idx].map(d => d.price)
+  }));
+  chart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'rgba(26, 26, 36, 0.95)',
+      borderColor: 'rgba(124,92,252,0.2)',
+      textStyle: { color: '#FFFFFF', fontSize: 12 },
+      formatter: function(params) {
+        let html = '<div style="font-size:12px;color:#6B6B80;margin-bottom:6px;">' + params[0].axisValue + '</div>';
+        params.forEach(p => {
+          html += '<div style="display:flex;align-items:center;gap:6px;margin:3px 0;">'
+            + '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + p.color + ';"></span>'
+            + '<span style="color:#A0A0B8;">' + p.seriesName + '</span>'
+            + '<span style="color:#FFFFFF;font-weight:600;margin-left:auto;font-family:Orbitron,monospace;">' + formatHafPrice(p.value) + '</span>'
+            + '</div>';
+        });
+        return html;
+      }
+    },
+    legend: { data: topItems.map(i => i.name), textStyle: { color: '#6B6B80', fontSize: 11 }, top: 0 },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+    xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: 'rgba(255,255,255,0.06)' } }, axisLabel: { color: '#6B6B80', fontSize: 11 } },
+    yAxis: {
+      type: 'value',
+      axisLine: { lineStyle: { color: 'rgba(255,255,255,0.06)' } },
+      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.03)' } },
+      axisLabel: { color: '#6B6B80', fontSize: 11, formatter: function(v) { return formatHafPrice(v); } }
+    },
+    series: series,
+    color: ['#7C5CFC','#9B6FFF','#00D4AA','#F5A623','#3B82F6']
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+// ===========================
+// Trading Page Rendering
+// ===========================
+
+function renderTradingPage() {
+  const items = getTradingItems();
+  const catFilter = document.getElementById('tradingCategory').value;
+  const rarFilter = document.getElementById('tradingRarity').value;
+  const sort = document.getElementById('tradingSort').value;
+  fillCategorySelect('tradingCategory', items);
+  let filtered = items.filter(i => {
+    if (catFilter && i.category !== catFilter) return false;
+    if (rarFilter && i.rarity !== rarFilter) return false;
+    return true;
+  });
+  if (sort === 'price-asc') filtered.sort((a,b) => a.currentPrice - b.currentPrice);
+  else if (sort === 'price-desc') filtered.sort((a,b) => b.currentPrice - a.currentPrice);
+  else if (sort === 'name') filtered.sort((a,b) => a.name.localeCompare(b.name));
+
+  const prices = filtered.map(i => i.currentPrice);
+  const avg = prices.length ? Math.round(prices.reduce((a,b)=>a+b,0)/prices.length) : 0;
+  const max = prices.length ? Math.max(...prices) : 0;
+  const min = prices.length ? Math.min(...prices) : 0;
+  document.getElementById('tradingSummary').innerHTML = '<div class="summary-card"><div class="summary-card-label">物品总数</div><div class="summary-card-value">' + filtered.length + '</div></div>'
+    + '<div class="summary-card"><div class="summary-card-label">平均价格</div><div class="summary-card-value">' + formatHafPrice(avg) + '</div></div>'
+    + '<div class="summary-card"><div class="summary-card-label">最高价</div><div class="summary-card-value" style="color:var(--danger);">' + formatHafPrice(max) + '</div></div>'
+    + '<div class="summary-card"><div class="summary-card-label">最低价</div><div class="summary-card-value" style="color:var(--success);">' + formatHafPrice(min) + '</div></div>';
+
+  document.getElementById('tradingTable').innerHTML = filtered.map(item => {
+    const h = item.priceHistory;
+    const change = h.length > 1 ? ((h[h.length-1].price - h[h.length-2].price) / h[h.length-2].price * 100) : 0;
+    const ch24 = get24hChange(h);
+    const sparkId = 'spark_' + item.id;
+    return '<tr>'
+      + '<td><span class="item-name-link" onclick="showDetail(' + item.id + ')"><span class="item-icon">' + getItemDisplay(item, 'sm') + '</span>' + item.name + '</span></td>'
+      + '<td style="color:var(--text-secondary);">' + item.category + '</td>'
+      + '<td><span class="tag ' + rarityClass(item.rarity) + '">' + item.rarity + '</span></td>'
+      + '<td class="price-cell" data-item-id="' + item.id + '" data-last-price="' + item.currentPrice + '"><span class="price-haf">' + formatHafPrice(item.currentPrice) + '</span><span class="price-unit">哈夫币</span> <span class="sparkline-container"><canvas class="sparkline-canvas" id="' + sparkId + '" width="60" height="20"></canvas></span></td>'
+      + '<td><span class="' + (change >= 0 ? 'price-change-up' : 'price-change-down') + '" style="font-size:12px;font-weight:500;">' + (change >= 0 ? '&#9650; +' : '&#9660; ') + change.toFixed(2) + '%</span><br><span style="font-size:10px;color:var(--text-tertiary);">24h: ' + (ch24 >= 0 ? '+' : '') + ch24.toFixed(1) + '%</span></td>'
+      + '<td style="color:var(--text-secondary);">' + item.volume + '</td>'
+      + '<td class="text-muted" style="font-size:11px;">' + formatRelativeTime(item.updatedAt) + '</td>'
+      + '</tr>';
+  }).join('');
+
+  // Draw sparklines after DOM update
+  setTimeout(function() {
+    filtered.forEach(item => {
+      drawSparkline('spark_' + item.id, item);
+    });
+  }, 50);
+}
+
+// ===========================
+// Market Page Rendering
+// ===========================
+
+function renderMarketPage() {
+  const items = getMarketItems();
+  const catFilter = document.getElementById('marketCategory').value;
+  const rarFilter = document.getElementById('marketRarity').value;
+  const sort = document.getElementById('marketSort').value;
+  fillCategorySelect('marketCategory', items);
+  let filtered = items.filter(i => {
+    if (catFilter && i.category !== catFilter) return false;
+    if (rarFilter && i.rarity !== rarFilter) return false;
+    return true;
+  });
+  if (sort === 'price-asc') filtered.sort((a,b) => a.currentPrice - b.currentPrice);
+  else if (sort === 'price-desc') filtered.sort((a,b) => b.currentPrice - a.currentPrice);
+  else if (sort === 'name') filtered.sort((a,b) => a.name.localeCompare(b.name));
+
+  // Hot TOP5
+  const hot = [...items].sort((a,b) => b.volume - a.volume).slice(0, 5);
+  document.getElementById('marketHotItems').innerHTML = hot.map((item, idx) => {
+    const h = item.priceHistory;
+    const change = h.length > 1 ? ((h[h.length-1].price - h[h.length-2].price) / h[h.length-2].price * 100) : 0;
+    const rankClass = idx === 0 ? 'r1' : idx === 1 ? 'r2' : idx === 2 ? 'r3' : '';
+    return '<div class="card hot-item" onclick="showDetail(' + item.id + ')">'
+      + '<div class="hot-rank ' + rankClass + '">' + (idx+1) + '</div>'
+      + '<div class="hot-icon">' + getItemDisplay(item, 'md') + '</div>'
+      + '<div class="hot-name">' + item.name + '</div>'
+      + '<div class="hot-price">' + formatRmbPrice(item.currentPrice) + '</div>'
+      + '<div class="hot-change ' + (change >= 0 ? 'price-change-up' : 'price-change-down') + '">' + (change >= 0 ? '&#9650; +' : '&#9660; ') + change.toFixed(1) + '%</div>'
+      + '</div>';
+  }).join('');
+
+  const prices = filtered.map(i => i.currentPrice);
+  const avg = prices.length ? Math.round(prices.reduce((a,b)=>a+b,0)/prices.length * 100) / 100 : 0;
+  const max = prices.length ? Math.max(...prices) : 0;
+  const min = prices.length ? Math.min(...prices) : 0;
+  document.getElementById('marketSummary').innerHTML = '<div class="summary-card"><div class="summary-card-label">物品总数</div><div class="summary-card-value">' + filtered.length + '</div></div>'
+    + '<div class="summary-card"><div class="summary-card-label">平均价格</div><div class="summary-card-value">' + formatRmbPrice(avg) + '</div></div>'
+    + '<div class="summary-card"><div class="summary-card-label">最高价</div><div class="summary-card-value" style="color:var(--danger);">' + formatRmbPrice(max) + '</div></div>'
+    + '<div class="summary-card"><div class="summary-card-label">最低价</div><div class="summary-card-value" style="color:var(--success);">' + formatRmbPrice(min) + '</div></div>';
+
+  // Card grid
+  document.getElementById('marketGrid').innerHTML = filtered.map(item => {
+    const h = item.priceHistory;
+    const change = h.length > 1 ? ((h[h.length-1].price - h[h.length-2].price) / h[h.length-2].price * 100) : 0;
+    return '<div class="market-card gradient-border" onclick="showDetail(' + item.id + ')">'
+      + '<div class="market-card-img">' + (item.icon || '&#128230;') + '</div>'
+      + '<div class="market-card-name">' + item.name + '</div>'
+      + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">'
+      + '<span class="tag ' + rarityClass(item.rarity) + '">' + item.rarity + '</span>'
+      + '<span style="font-size:12px;color:var(--text-tertiary);">' + item.category + '</span>'
+      + '</div>'
+      + '<div class="market-card-price">' + formatRmbPrice(item.currentPrice) + '</div>'
+      + '<div class="market-card-change ' + (change >= 0 ? 'price-change-up' : 'price-change-down') + '">' + (change >= 0 ? '&#9650; +' : '&#9660; ') + change.toFixed(1) + '%</div>'
+      + '</div>';
+  }).join('');
+
+  // Table
+  document.getElementById('marketTable').innerHTML = filtered.map(item => {
+    const h = item.priceHistory;
+    const change = h.length > 1 ? ((h[h.length-1].price - h[h.length-2].price) / h[h.length-2].price * 100) : 0;
+    return '<tr>'
+      + '<td><span class="item-name-link" onclick="showDetail(' + item.id + ')"><span class="item-icon">' + getItemDisplay(item, 'sm') + '</span>' + item.name + '</span></td>'
+      + '<td style="color:var(--text-secondary);">' + item.category + '</td>'
+      + '<td><span class="tag ' + rarityClass(item.rarity) + '">' + item.rarity + '</span></td>'
+      + '<td><span class="price-rmb">' + formatRmbPrice(item.currentPrice) + '</span> <span class="' + (change >= 0 ? 'price-change-up' : 'price-change-down') + '">' + (change >= 0 ? '&#9650; +' : '&#9660; ') + change.toFixed(1) + '%</span></td>'
+      + '<td style="color:var(--text-secondary);">' + item.volume + '</td>'
+      + '<td class="text-muted">' + formatTime(item.updatedAt) + '</td>'
+      + '</tr>';
+  }).join('');
+}
+
+function fillCategorySelect(selectId, items) {
+  const sel = document.getElementById(selectId);
+  const current = sel.value;
+  const cats = [...new Set(items.map(i => i.category))];
+  while (sel.options.length > 1) sel.remove(1);
+  cats.forEach(c => { const opt = document.createElement('option'); opt.value = c; opt.textContent = c; sel.appendChild(opt); });
+  sel.value = current;
+}
+
+// ===========================
+// Trade Info Page Rendering
+// ===========================
+
+function renderTradeInfoPage() {
+  const user = getCurrentUser();
+  const container = document.getElementById('tradeInfoContent');
+  if (!user) {
+    container.innerHTML = '<div class="login-prompt"><p>请先登录后发布交易信息</p><button class="btn btn-primary" onclick="openModal(\'loginModal\')">立即登录</button></div>';
+    return;
+  }
+  container.innerHTML = '<div class="filter-bar">'
+    + '<select id="tiTypeFilter" onchange="renderTradeInfoList()"><option value="">全部类型</option><option value="买入">买入</option><option value="卖出">卖出</option></select>'
+    + '<select id="tiStatusFilter" onchange="renderTradeInfoList()"><option value="">全部状态</option><option value="进行中">进行中</option><option value="已关闭">已关闭</option></select>'
+    + '<button class="btn btn-primary" onclick="openModal(\'publishTradeModal\')">发布交易</button>'
+    + '</div>'
+    + '<div class="card" style="padding:0;overflow:hidden;"><div class="table-wrap"><table><thead><tr><th>类型</th><th>物品</th><th>价格</th><th>数量</th><th>描述</th><th>区服</th><th>发布者</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody id="tradeInfoTable"></tbody></table></div></div>';
+  renderTradeInfoList();
+}
+
+function renderTradeInfoList() {
+  let trades = getTrades();
+  const typeFilter = document.getElementById('tiTypeFilter')?.value;
+  const statusFilter = document.getElementById('tiStatusFilter')?.value;
+  const user = getCurrentUser();
+  if (typeFilter) trades = trades.filter(t => t.type === typeFilter);
+  if (statusFilter) trades = trades.filter(t => t.status === statusFilter);
+  trades.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  document.getElementById('tradeInfoTable').innerHTML = trades.map(t => {
+    const isOwn = user && t.publisherId === user.id;
+    const isMarketPrice = t.price < 10000;
+    const priceStr = isMarketPrice ? formatRmbPrice(t.price) : formatHafPrice(t.price);
+    return '<tr>'
+      + '<td><span class="tag ' + (t.type === '买入' ? 'tag-buy' : 'tag-sell') + '">' + t.type + '</span></td>'
+      + '<td style="color:var(--text-primary);">' + t.itemName + '</td>'
+      + '<td><span class="font-orbitron" style="font-size:13px;">' + priceStr + '</span></td>'
+      + '<td>' + t.quantity + '</td>'
+      + '<td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary);" title="' + t.description + '">' + t.description + '</td>'
+      + '<td style="color:var(--text-secondary);">' + t.server + '</td>'
+      + '<td style="color:var(--text-secondary);">' + t.publisher + '</td>'
+      + '<td><span class="tag ' + (t.status === '进行中' ? 'tag-active' : 'tag-closed') + '">' + t.status + '</span></td>'
+      + '<td class="text-muted" style="font-size:12px;">' + formatTime(t.createdAt) + '</td>'
+      + '<td>' + (isOwn && t.status === '进行中' ? '<button class="action-btn" style="background:var(--danger-dim);color:var(--danger);" onclick="closeTrade(\'' + t.id + '\')">关闭</button>' : '') + '</td>'
+      + '</tr>';
+  }).join('');
+}
+
+// ===========================
+// Item Detail Page
+// ===========================
+
+function showDetail(itemId) {
+  const item = getItem(itemId);
+  if (!item) return;
+  navigate('detail');
+  renderDetailPage(item);
+  setTimeout(() => checkAlerts(itemId), 500);
+}
+
+function renderDetailPage(item) {
+  const h = item.priceHistory;
+  // Use daily aggregated data for 30-day stats
+  const daily = aggregateDaily(h);
+  const prices = daily.map(x => x.price);
+  const current = item.currentPrice;
+  const min30 = Math.min(...prices);
+  const max30 = Math.max(...prices);
+  const avg30 = item.dataSource === 'market'
+    ? Math.round(prices.reduce((a,b)=>a+b,0) / prices.length * 100) / 100
+    : Math.round(prices.reduce((a,b)=>a+b,0) / prices.length);
+  const latestChange = getLatestChange(h);
+  const change24h = get24hChange(h);
+  const fav = isFavorited(item.id);
+  const isMarket = item.dataSource === 'market';
+  const priceLabel = isMarket ? '人民币' : '哈夫币';
+  const fmtPrice = isMarket ? formatRmbPrice : formatHafPrice;
+
+  // Today's hourly data
+  const todayHourly = getTodayHourly(h);
+  const todayMin = todayHourly.length ? Math.min(...todayHourly.map(x => x.price)) : current;
+  const todayMax = todayHourly.length ? Math.max(...todayHourly.map(x => x.price)) : current;
+  const todayRange = todayMax - todayMin;
+  const todayVolatility = todayHourly.length > 1 ? (todayRange / todayMin * 100).toFixed(1) : '0.0';
+
+  let buyTip = '', sellTip = '';
+  if (current < avg30 * 0.9) { buyTip = '当前价格低于30天均价10%以上，可能是较好的买入时机。'; }
+  else if (current < avg30) { buyTip = '当前价格略低于30天均价，可考虑适量买入。'; }
+  else { buyTip = '当前价格高于30天均价，建议观望等待回调。'; }
+  if (current > max30 * 0.95) { sellTip = '当前价格接近30天最高价，是较好的卖出时机。'; }
+  else if (current > avg30 * 1.1) { sellTip = '当前价格高于30天均价10%以上，可考虑获利了结。'; }
+  else { sellTip = '当前价格未达高位，建议继续持有。'; }
+
+  document.getElementById('detailContent').innerHTML = '<div class="detail-back"><button onclick="navigate(\'' + (isMarket ? 'market' : 'trading') + '\')">&#8592; 返回</button></div>'
+    + '<div class="card detail-header">'
+    + '<div class="detail-icon ' + rarityIconBg(item.rarity) + '">' + getItemDisplay(item, 'lg') + '</div>'
+    + '<div class="detail-info">'
+    + '<h1>' + item.name + '</h1>'
+    + '<div class="detail-desc">' + item.desc + '</div>'
+    + '<div class="detail-tags">'
+    + '<span class="tag ' + rarityClass(item.rarity) + '">' + item.rarity + '</span>'
+    + '<span class="tag" style="background:var(--bg-hover);color:var(--text-secondary);">' + item.category + '</span>'
+    + '<span class="tag" style="background:var(--bg-hover);color:var(--text-secondary);">' + priceLabel + '</span>'
+    + '<span class="live-update-badge"><span class="live-dot"></span>实时 <span class="update-time">' + formatRelativeTime(item.updatedAt) + '</span></span>'
+    + '</div>'
+    + '<div class="detail-actions">'
+    + '<button class="btn btn-sm ' + (fav ? 'btn-secondary' : 'btn-primary') + '" id="favBtn" onclick="toggleFavorite(' + item.id + ')">' + (fav ? '已收藏' : '收藏') + '</button>'
+    + '<button class="btn btn-sm btn-secondary" onclick="openAlertModal(' + item.id + ')">设置提醒</button>'
+    + '</div></div></div>'
+
+    // Real-time price section
+    + '<div class="realtime-section">'
+    + '<div class="realtime-grid">'
+    + '<div class="realtime-card"><div class="realtime-card-label">当前价格</div><div class="realtime-card-value" style="color:var(--accent-light);">' + fmtPrice(current) + '</div><div class="realtime-card-sub">' + (latestChange.change >= 0 ? '+' : '') + latestChange.change.toFixed(2) + '%</div></div>'
+    + '<div class="realtime-card"><div class="realtime-card-label">24小时变动</div><div class="realtime-card-value ' + (change24h >= 0 ? 'text-up' : 'text-down') + '">' + (change24h >= 0 ? '+' : '') + change24h.toFixed(2) + '%</div><div class="realtime-card-sub">对比昨日同时刻</div></div>'
+    + '<div class="realtime-card"><div class="realtime-card-label">今日波动</div><div class="realtime-card-value">' + todayVolatility + '%</div><div class="realtime-card-sub">' + fmtPrice(todayMin) + ' ~ ' + fmtPrice(todayMax) + '</div></div>'
+    + '<div class="realtime-card"><div class="realtime-card-label">今日采样</div><div class="realtime-card-value">' + todayHourly.length + '</div><div class="realtime-card-sub">个数据点</div></div>'
+    + '</div>'
+    + '<div class="card chart-card"><div class="chart-title"><span class="live-dot"></span>今日价格走势（实时）</div><div id="intradayChart"></div></div>'
+    + '</div>'
+
+    // 30-day stats
+    + '<div class="price-stats">'
+    + '<div class="card price-stat"><div class="price-stat-value text-down">' + fmtPrice(min30) + '</div><div class="price-stat-label">30天最低</div></div>'
+    + '<div class="card price-stat"><div class="price-stat-value text-up">' + fmtPrice(max30) + '</div><div class="price-stat-label">30天最高</div></div>'
+    + '<div class="card price-stat"><div class="price-stat-value">' + fmtPrice(avg30) + '</div><div class="price-stat-label">30天均价</div></div>'
+    + '<div class="card price-stat"><div class="price-stat-value">' + daily.length + '</div><div class="price-stat-label">数据天数</div></div>'
+    + '</div>'
+    + '<div class="card chart-card"><div class="chart-title">30天价格趋势（每日均价）</div><div id="detailChart"></div></div>'
+    + '<div class="tip-cards">'
+    + '<div class="tip-card tip-buy"><h4 style="color:var(--success);">&#9660; 买入建议</h4><p>' + buyTip + '</p></div>'
+    + '<div class="tip-card tip-sell"><h4 style="color:var(--danger);">&#9650; 卖出建议</h4><p>' + sellTip + '</p></div>'
+    + '</div>';
+
+  setTimeout(() => {
+    renderIntradayChart(item);
+    renderDetailChart(item);
+  }, 100);
+}
+
+function renderDetailChart(item) {
+  const el = document.getElementById('detailChart');
+  if (!el) return;
+  const chart = echarts.init(el);
+  // Use daily aggregated data
+  const daily = aggregateDaily(item.priceHistory);
+  const dates = daily.map(d => formatDate(d.date));
+  const prices = daily.map(d => d.price);
+  const volumes = daily.map(d => d.volume);
+  const isMarket = item.dataSource === 'market';
+  const fmtFn = isMarket ? formatRmbPrice : formatHafPrice;
+
+  chart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'rgba(26, 26, 36, 0.95)',
+      borderColor: 'rgba(124,92,252,0.2)',
+      textStyle: { color: '#FFFFFF', fontSize: 12 },
+      formatter: function(params) {
+        let html = '<div style="font-size:12px;color:#6B6B80;margin-bottom:6px;">' + params[0].axisValue + '</div>';
+        params.forEach(p => {
+          const val = p.seriesName === '价格' ? fmtFn(p.value) : p.value;
+          const dotColor = p.seriesName === '价格' ? '#7C5CFC' : 'rgba(59,130,246,0.6)';
+          html += '<div style="display:flex;align-items:center;gap:6px;margin:3px 0;">'
+            + '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + dotColor + ';"></span>'
+            + '<span style="color:#A0A0B8;">' + p.seriesName + '</span>'
+            + '<span style="color:#FFFFFF;font-weight:600;margin-left:auto;font-family:Orbitron,monospace;">' + val + '</span>'
+            + '</div>';
+        });
+        return html;
+      }
+    },
+    legend: { data: ['价格', '交易量'], textStyle: { color: '#6B6B80', fontSize: 11 }, top: 0 },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: 40, containLabel: true },
+    xAxis: {
+      type: 'category', data: dates,
+      axisLine: { lineStyle: { color: 'rgba(255,255,255,0.06)' } },
+      axisLabel: { color: '#6B6B80', fontSize: 11 }
+    },
+    yAxis: [
+      {
+        type: 'value', name: isMarket ? '价格(元)' : '价格(哈夫币)',
+        nameTextStyle: { color: '#6B6B80', fontSize: 11 },
+        axisLine: { lineStyle: { color: 'rgba(255,255,255,0.06)' } },
+        splitLine: { lineStyle: { color: 'rgba(255,255,255,0.03)' } },
+        axisLabel: { color: '#6B6B80', fontSize: 11, formatter: function(v) { return fmtFn(v); } }
+      },
+      {
+        type: 'value', name: '交易量',
+        nameTextStyle: { color: '#6B6B80', fontSize: 11 },
+        axisLine: { lineStyle: { color: 'rgba(255,255,255,0.06)' } },
+        splitLine: { show: false },
+        axisLabel: { color: '#6B6B80', fontSize: 11 }
+      }
+    ],
+    series: [
+      {
+        name: '价格', type: 'line', smooth: true, symbol: 'none',
+        lineStyle: { width: 2, color: '#7C5CFC' },
+        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{offset:0, color:'rgba(124,92,252,0.25)'}, {offset:1, color:'rgba(124,92,252,0)'}] } },
+        data: prices
+      },
+      {
+        name: '交易量', type: 'bar', yAxisIndex: 1,
+        itemStyle: { color: 'rgba(59,130,246,0.35)', borderRadius: [2,2,0,0] },
+        data: volumes
+      }
+    ]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+// Render intraday (today's hourly) chart for detail page
+function renderIntradayChart(item) {
+  const el = document.getElementById('intradayChart');
+  if (!el) return;
+  const chart = echarts.init(el);
+  const todayData = getTodayHourly(item.priceHistory);
+  const hours = todayData.map(h => h.hour + ':00');
+  const prices = todayData.map(h => h.price);
+  const isMarket = item.dataSource === 'market';
+  const fmtFn = isMarket ? formatRmbPrice : formatHafPrice;
+
+  // Determine color based on trend
+  const isUp = prices.length > 1 && prices[prices.length - 1] >= prices[0];
+  const lineColor = isUp ? '#00D4AA' : '#FF5252';
+  const areaColorTop = isUp ? 'rgba(0, 212, 170, 0.3)' : 'rgba(255, 82, 82, 0.3)';
+
+  chart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'rgba(26, 26, 36, 0.95)',
+      borderColor: 'rgba(124,92,252,0.2)',
+      textStyle: { color: '#FFFFFF', fontSize: 12 },
+      formatter: function(params) {
+        const p = params[0];
+        return '<div style="font-size:12px;color:#6B6B80;margin-bottom:4px;">' + p.axisValue + '</div>'
+          + '<div style="color:#FFFFFF;font-weight:600;font-family:Orbitron,monospace;">' + fmtFn(p.value) + '</div>';
+      }
+    },
+    grid: { left: '3%', right: '4%', bottom: '3%', top: 20, containLabel: true },
+    xAxis: {
+      type: 'category', data: hours,
+      axisLine: { lineStyle: { color: 'rgba(255,255,255,0.06)' } },
+      axisLabel: { color: '#6B6B80', fontSize: 10, interval: Math.max(0, Math.floor(hours.length / 8) - 1) }
+    },
+    yAxis: {
+      type: 'value',
+      axisLine: { lineStyle: { color: 'rgba(255,255,255,0.06)' } },
+      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.03)' } },
+      axisLabel: { color: '#6B6B80', fontSize: 10, formatter: function(v) { return fmtFn(v); } }
+    },
+    series: [{
+      type: 'line', smooth: true, symbol: 'circle', symbolSize: 4,
+      lineStyle: { width: 2, color: lineColor },
+      itemStyle: { color: lineColor },
+      areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{offset:0, color: areaColorTop}, {offset:1, color:'rgba(0,0,0,0)'}] } },
+      data: prices
+    }]
+  });
+  window.addEventListener('resize', () => chart.resize());
+}
+
+// Draw a sparkline mini chart in a canvas element
+function drawSparkline(canvasId, item) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Get last 12 hourly data points
+  const recent = item.priceHistory.slice(-12);
+  if (recent.length < 2) return;
+  const prices = recent.map(r => r.price);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const range = max - min || 1;
+
+  const isUp = prices[prices.length - 1] >= prices[0];
+  const color = isUp ? '#00D4AA' : '#FF5252';
+
+  ctx.beginPath();
+  prices.forEach((p, i) => {
+    const x = (i / (prices.length - 1)) * w;
+    const y = h - ((p - min) / range) * (h - 4) - 2;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Fill area under the line
+  const lastX = w;
+  const lastY = h - ((prices[prices.length - 1] - min) / range) * (h - 4) - 2;
+  ctx.lineTo(lastX, h);
+  ctx.lineTo(0, h);
+  ctx.closePath();
+  ctx.fillStyle = isUp ? 'rgba(0, 212, 170, 0.1)' : 'rgba(255, 82, 82, 0.1)';
+  ctx.fill();
+}
+
+// ===========================
+// Profile Page
+// ===========================
+
+function renderProfilePage() {
+  const user = getCurrentUser();
+  const container = document.getElementById('profileContent');
+  if (!user) {
+    container.innerHTML = '<div class="login-prompt"><p>请先登录后查看个人中心</p><button class="btn btn-primary" onclick="openModal(\'loginModal\')">立即登录</button></div>';
+    return;
+  }
+  const favs = getFavorites().filter(f => f.userId === user.id);
+  const favItems = favs.map(f => getItem(f.itemId)).filter(Boolean);
+  const myTrades = getTrades().filter(t => t.publisherId === user.id);
+  const alerts = getAlerts().filter(a => a.userId === user.id);
+
+  container.innerHTML = '<div class="card profile-header">'
+    + '<div class="profile-avatar">' + user.username.charAt(0).toUpperCase() + '</div>'
+    + '<div class="profile-info"><h2>' + user.username + '</h2><p>注册时间：' + formatTime(user.createdAt || new Date().toISOString()) + '</p></div>'
+    + '</div>'
+    + '<div class="section-title">我的收藏 (' + favItems.length + ')</div>'
+    + (favItems.length > 0 ? '<div class="card" style="padding:0;overflow:hidden;">' + favItems.map(item => {
+      const fmtFn = item.dataSource === 'market' ? formatRmbPrice : formatHafPrice;
+      const unit = item.dataSource === 'market' ? '' : ' 哈夫币';
+      return '<div class="list-item"><div class="list-item-info">'
+        + '<span class="list-item-name" onclick="showDetail(' + item.id + ')">' + getItemDisplay(item, 'sm') + ' ' + item.name + '</span>'
+        + '<span class="list-item-meta"><span class="font-orbitron" style="font-size:12px;">' + fmtFn(item.currentPrice) + unit + '</span> | ' + item.category + ' | <span class="tag ' + rarityClass(item.rarity) + '" style="font-size:10px;">' + item.rarity + '</span></span>'
+        + '</div><button class="btn btn-sm btn-secondary" onclick="toggleFavorite(' + item.id + ');renderProfilePage();">取消收藏</button></div>';
+    }).join('') + '</div>' : '<div class="empty-state">暂无收藏物品</div>')
+    + '<div class="section-title">我发布的交易 (' + myTrades.length + ')</div>'
+    + (myTrades.length > 0 ? '<div class="card" style="padding:0;overflow:hidden;"><div class="table-wrap"><table><thead><tr><th>类型</th><th>物品</th><th>价格</th><th>数量</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody>'
+    + myTrades.map(t => {
+      const isMarketPrice = t.price < 10000;
+      const priceStr = isMarketPrice ? formatRmbPrice(t.price) : formatHafPrice(t.price);
+      return '<tr>'
+        + '<td><span class="tag ' + (t.type === '买入' ? 'tag-buy' : 'tag-sell') + '">' + t.type + '</span></td>'
+        + '<td>' + t.itemName + '</td>'
+        + '<td><span class="font-orbitron" style="font-size:13px;">' + priceStr + '</span></td>'
+        + '<td>' + t.quantity + '</td>'
+        + '<td><span class="tag ' + (t.status === '进行中' ? 'tag-active' : 'tag-closed') + '">' + t.status + '</span></td>'
+        + '<td class="text-muted" style="font-size:12px;">' + formatTime(t.createdAt) + '</td>'
+        + '<td>' + (t.status === '进行中' ? '<button class="action-btn" style="background:var(--danger-dim);color:var(--danger);" onclick="closeTrade(\'' + t.id + '\');renderProfilePage();">关闭</button>' : '')
+        + '<button class="action-btn" style="background:var(--bg-hover);color:var(--text-secondary);margin-left:4px;" onclick="deleteTrade(\'' + t.id + '\');renderProfilePage();">删除</button></td>'
+        + '</tr>';
+    }).join('')
+    + '</tbody></table></div></div>' : '<div class="empty-state">暂无发布的交易</div>')
+    + '<div class="section-title">价格提醒 (' + alerts.length + ')</div>'
+    + (alerts.length > 0 ? '<div class="card" style="padding:0;overflow:hidden;">' + alerts.map(a => {
+      const item = getItem(a.itemId);
+      if (!item) return '';
+      return '<div class="list-item"><div class="list-item-info">'
+        + '<span class="list-item-name" onclick="showDetail(' + a.itemId + ')">' + getItemDisplay(item, 'sm') + ' ' + item.name + '</span>'
+        + '<span class="list-item-meta">' + (a.condition === 'below' ? '低于' : '高于') + ' ' + a.targetPrice + ' 时提醒'
+        + (a.triggered ? ' | <span class="price-change-up">已触发</span>' : '')
+        + '</span></div>'
+        + '<button class="btn btn-sm btn-danger" onclick="deleteAlert(\'' + a.id + '\');renderProfilePage();">删除</button></div>';
+    }).join('') + '</div>' : '<div class="empty-state">暂无价格提醒</div>');
+}
+
+function deleteAlert(alertId) {
+  let alerts = getAlerts().filter(a => a.id !== alertId);
+  setAlerts(alerts);
+  showToast('提醒已删除', 'info');
+}
+
+// ===========================
+// Initialization
+// ===========================
+
+// --- Particle System ---
+function initParticles() {
+  const canvas = document.getElementById('particleCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  const PARTICLE_COUNT = 40;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      size: Math.random() * 2 + 0.5,
+      opacity: Math.random() * 0.5 + 0.1
+    });
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0) p.x = canvas.width;
+      if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height;
+      if (p.y > canvas.height) p.y = 0;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(124, 92, 252, ' + p.opacity + ')';
+      ctx.fill();
+    });
+
+    // Draw connections
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 150) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = 'rgba(124, 92, 252, ' + (0.08 * (1 - dist / 150)) + ')';
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  animate();
+}
+
+// --- Mouse Follow Glow ---
+function initMouseGlow() {
+  const glow = document.getElementById('mouseGlow');
+  if (!glow) return;
+  document.addEventListener('mousemove', function(e) {
+    glow.style.left = e.clientX + 'px';
+    glow.style.top = e.clientY + 'px';
+  });
+}
+
+// --- Scroll Reveal ---
+function initScrollReveal() {
+  const observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(function(el) {
+    observer.observe(el);
+  });
+}
+
+// --- Price Ticker ---
+function renderPriceTicker() {
+  const items = getTradingItems().sort(function(a, b) { return b.currentPrice - a.currentPrice; }).slice(0, 15);
+  const container = document.getElementById('priceTicker');
+  if (!container) return;
+
+  let html = '<div class="ticker-track">';
+  // Duplicate for seamless loop
+  for (let loop = 0; loop < 2; loop++) {
+    items.forEach(function(item) {
+      const h = item.priceHistory;
+      const change = h.length > 1 ? ((h[h.length-1].price - h[h.length-2].price) / h[h.length-2].price * 100) : 0;
+      const changeClass = change >= 0 ? 'text-up' : 'text-down';
+      const changeIcon = change >= 0 ? '&#9650;' : '&#9660;';
+      html += '<div class="ticker-item" onclick="showDetail(' + item.id + ')" style="cursor:pointer;">'
+        + '<span class="ticker-name">' + item.name + '</span>'
+        + '<span class="ticker-price">' + formatHafPrice(item.currentPrice) + '</span>'
+        + '<span class="' + changeClass + '" style="font-size:11px;">' + changeIcon + ' ' + (change >= 0 ? '+' : '') + change.toFixed(1) + '%</span>'
+        + '</div>';
+    });
+  }
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+// --- Loading Bar ---
+function hideLoadingBar() {
+  const bar = document.getElementById('loadingBar');
+  if (bar) {
+    setTimeout(function() { bar.style.opacity = '0'; bar.style.transition = 'opacity 0.3s'; }, 800);
+    setTimeout(function() { bar.remove(); }, 1200);
+  }
+}
+
+// --- Button Ripple Effect ---
+function initRippleEffect() {
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.btn-primary, .btn-secondary');
+    if (!btn) return;
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+    ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+    btn.style.position = 'relative';
+    btn.style.overflow = 'hidden';
+    btn.appendChild(ripple);
+    setTimeout(function() { ripple.remove(); }, 600);
+  });
+}
+
+function init() {
+  initItems();
+  initSampleTrades();
+  renderUserArea();
+  navigate('home');
+
+  // Advanced effects
+  initParticles();
+  initMouseGlow();
+  initRippleEffect();
+  hideLoadingBar();
+
+  // Start real-time price updates (every 30 seconds)
+  startPriceUpdates();
+
+  // Delayed init for scroll reveal (after DOM is ready)
+  setTimeout(function() {
+    initScrollReveal();
+    renderPriceTicker();
+  }, 100);
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

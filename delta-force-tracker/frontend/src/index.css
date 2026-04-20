@@ -1,0 +1,214 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  min-height: 100vh;
+  color: #e0e0e0;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1a1a2e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a4a6a;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #5a5a7a;
+}
+
+/* Ant Design 主题覆盖 */
+.ant-layout {
+  background: transparent !important;
+}
+
+.ant-layout-header {
+  background: rgba(26, 26, 46, 0.95) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ant-layout-content {
+  background: transparent !important;
+}
+
+.ant-layout-footer {
+  background: rgba(26, 26, 46, 0.95) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ant-card {
+  background: rgba(26, 26, 46, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  backdrop-filter: blur(10px);
+}
+
+.ant-card-head {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #fff !important;
+}
+
+.ant-card-head-title {
+  color: #fff !important;
+}
+
+.ant-table {
+  background: transparent !important;
+}
+
+.ant-table-thead > tr > th {
+  background: rgba(74, 74, 106, 0.3) !important;
+  color: #fff !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.ant-table-tbody > tr > td {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.ant-table-tbody > tr:hover > td {
+  background: rgba(74, 74, 106, 0.2) !important;
+}
+
+.ant-input,
+.ant-select-selector,
+.ant-picker {
+  background: rgba(26, 26, 46, 0.8) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #fff !important;
+}
+
+.ant-input::placeholder {
+  color: rgba(255, 255, 255, 0.4) !important;
+}
+
+.ant-btn-primary {
+  background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%) !important;
+  border: none !important;
+}
+
+.ant-btn-primary:hover {
+  background: linear-gradient(135deg, #ff6b6b 0%, #e94560 100%) !important;
+}
+
+.ant-tag {
+  border: none !important;
+}
+
+/* 稀有度标签颜色 */
+.rarity-传说 {
+  background: linear-gradient(135deg, #ffd700, #ff8c00) !important;
+  color: #1a1a2e !important;
+}
+
+.rarity-史诗 {
+  background: linear-gradient(135deg, #9b59b6, #8e44ad) !important;
+  color: #fff !important;
+}
+
+.rarity-稀有 {
+  background: linear-gradient(135deg, #3498db, #2980b9) !important;
+  color: #fff !important;
+}
+
+.rarity-普通 {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #fff !important;
+}
+
+/* 价格变化颜色 */
+.price-up {
+  color: #e94560 !important;
+}
+
+.price-down {
+  color: #2ecc71 !important;
+}
+
+/* 页面容器 */
+.page-container {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* 卡片网格 */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+/* 物品卡片 */
+.item-card {
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.item-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(233, 69, 96, 0.2);
+}
+
+/* 统计卡片 */
+.stat-card {
+  text-align: center;
+  padding: 20px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: bold;
+  color: #e94560;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 8px;
+}
+
+/* 图表容器 */
+.chart-container {
+  background: rgba(26, 26, 46, 0.6);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+/* 搜索框 */
+.search-box {
+  max-width: 400px;
+}
+
+/* 导航高亮 */
+.ant-menu-dark .ant-menu-item-selected {
+  background: linear-gradient(135deg, #e94560 0%, #ff6b6b 100%) !important;
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .page-container {
+    padding: 16px;
+  }
+  
+  .card-grid {
+    grid-template-columns: 1fr;
+  }
+}
